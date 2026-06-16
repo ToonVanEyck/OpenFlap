@@ -6,15 +6,17 @@
 
 #include "controller_ota.h"
 #include "driver/gpio.h"
+#include "driver/usb_serial_jtag.h"
+#include "driver/usb_serial_jtag_vfs.h"
 #include "esp_app_desc.h"
 #include "esp_check.h"
 #include "esp_log.h"
+#include "esp_vfs_dev.h"
 #include "freertos/FreeRTOS.h"
 #include "module_api.h"
 #include "networking.h"
 #include "openflap_display.h"
 #include "openflap_module.h"
-// #include "openflap_mdl_master.h"
 #include "openflap_property_handlers.h"
 #include "utils.h"
 #include "webserver.h"
@@ -30,7 +32,11 @@
 void app_main(void)
 
 {
-    esp_err_t ret                 = ESP_OK; /* Set by ESP_GOTO_ON_ERROR macro. */
+    esp_err_t ret = ESP_OK; /* Set by ESP_GOTO_ON_ERROR macro. */
+
+    usb_serial_jtag_driver_config_t cfg = USB_SERIAL_JTAG_DRIVER_CONFIG_DEFAULT();
+    ESP_GOTO_ON_ERROR(usb_serial_jtag_driver_install(&cfg), verify_firmware, TAG, "Failed to setup console over usb");
+
     const esp_app_desc_t app_desc = *esp_app_get_description();
     ESP_LOGI(TAG, "Starting OpenFlap controller: %s", app_desc.version);
 

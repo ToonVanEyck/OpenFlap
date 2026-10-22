@@ -1,0 +1,12 @@
+[idf_tools_per_version]
+"v5.3.1" = [
+    "xtensa-esp-elf-gdb",
+    "xtensa-esp-elf",
+    "esp-clang",
+    "esp32ulp-elf",
+    "cmake",
+    "openocd-esp32",
+    "ninja",
+    "esp-rom-elfs",
+    "qemu-xtensa",
+]

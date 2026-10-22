@@ -29,12 +29,6 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-# Check if the script is being ran in the correct container.
-if [ "$(hostname)" != "esp-idf" ]; then
-    echo -e "\e[31mError: This script is meant to be ran in the esp-idf container.\e[0m"
-    exit 1
-fi
-
 BASE_DIR=$(git rev-parse --show-toplevel)
 CONTROLLER_SOURCE_DIR=${BASE_DIR}/software/controller
 CONTROLLER_BUILD_DIR=${BASE_DIR}/build/controller
@@ -76,4 +70,3 @@ if $all_success; then
 else
     exit 1
 fi
-

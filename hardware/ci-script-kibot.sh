@@ -39,12 +39,6 @@ else
     kibot_preflight_only=""
 fi
 
-# Check if the script is being run in the correct container or in GitHub Actions.
-if [ "$(hostname)" != "ecad-mcad" ] && [ -z "$GITHUB_ACTIONS" ]; then
-    echo -e "\e[31mError: This script is meant to be ran in the ecad-mcad container.\e[0m"
-    exit 1
-fi
-
 BASE_DIR=$(git rev-parse --show-toplevel)
 SOURCE_DIR=${BASE_DIR}/hardware
 BUILD_DIR=${BASE_DIR}/build/hardware
@@ -86,7 +80,7 @@ for name in "${!modules[@]}"; do
     kibot -c $(realpath $SOURCE_DIR/$path/*.kibot.yaml) -e $(realpath $SOURCE_DIR/$path/*.kicad_sch) -b $(realpath $SOURCE_DIR/$path/*.kicad_pcb) -d $BUILD_DIR/$(basename $(dirname $path)) $kibot_preflight_only
     if [[ $? -ne 0 ]]; then
         all_success=false
-    else
+    elif ! $dry_run; then
         # Copy the generated files to the source directory
         mapfile -t imgs < <(find "$BUILD_DIR/$(basename "$(dirname "$path")")/review/combined" -maxdepth 1 -type f -iname '*.png' | sort)
         if [ "${#imgs[@]}" -ge 2 ]; then

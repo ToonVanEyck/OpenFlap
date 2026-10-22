@@ -1,0 +1,17 @@
+{
+    "folders": [
+		{
+			"path": "."
+		},
+		{
+			"path": "software/controller"
+		},
+		{
+			"path": "software/module"
+		},
+		{
+			"path": "software/common"
+		}
+	],
+    "settings": {}
+}

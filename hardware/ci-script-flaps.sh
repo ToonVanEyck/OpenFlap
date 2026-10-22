@@ -20,12 +20,6 @@ while [[ "$#" -gt 0 ]]; do
     shift
 done
 
-# Check if the script is being run in the correct container or in GitHub Actions.
-if [ "$(hostname)" != "ecad-mcad" ] && [ -z "$GITHUB_ACTIONS" ]; then
-    echo -e "\e[31mError: This script is meant to be ran in the ecad-mcad container.\e[0m"
-    exit 1
-fi
-
 BASE_DIR=$(git rev-parse --show-toplevel)
 SOURCE_DIR=${BASE_DIR}/hardware/module/flaps
 BUILD_DIR=${BASE_DIR}/build/flaps

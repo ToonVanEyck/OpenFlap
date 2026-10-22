@@ -1,17 +1,17 @@
 import argparse
+import json
+from pathlib import Path
 from selenium.webdriver import Chrome, ChromeOptions
-from selenium.webdriver.common.by import By
-import sys
-import pprint
+from selenium.webdriver.support.ui import WebDriverWait
 import os
-import time
 import socketserver
 import threading
 import http.server
 import socket
+from zipfile import ZipFile
 
-# This script hosts the browser based flap generator on a local server, 
-# opens the index.html file in a headless Chrome browser, 
+# This script hosts the browser based flap generator on a local server,
+# opens the index.html file in a headless Chrome browser,
 # and downloads the generated flap zip file.
 
 class TestHTTPServer(socketserver.TCPServer):
@@ -21,20 +21,22 @@ class TestHTTPServer(socketserver.TCPServer):
         self.socket.setsockopt(socket.SOL_SOCKET, socket.SO_REUSEADDR, 1)
         super().server_bind()
 
-    def shutdown(self):
-        self.socket.close()
-        super().shutdown()
-
 def test(index_file_path, download_dir):
+    index_file = Path(index_file_path).resolve()
+    archive = Path(download_dir).resolve() / "flaps.zip"
+    archive.parent.mkdir(parents=True, exist_ok=True)
+    archive.unlink(missing_ok=True)
+    project = json.loads((index_file.parent / "defaultFlapSet.json").read_text())
+
     # Serve the directory containing index.html
-    os.chdir(os.path.dirname(index_file_path))
+    os.chdir(index_file.parent)
     Handler = http.server.SimpleHTTPRequestHandler
     httpd = TestHTTPServer(("", 8000), Handler)
 
     def start_server():
         with httpd:
             httpd.serve_forever()
-    
+
     server_thread = threading.Thread(target=start_server)
     server_thread.daemon = True
     server_thread.start()
@@ -46,34 +48,41 @@ def test(index_file_path, download_dir):
     options.add_argument('--no-sandbox')
     options.add_argument('--disable-dev-shm-usage')
     prefs = {
-    "download.default_directory": download_dir,
+    "download.default_directory": str(archive.parent),
     "download.prompt_for_download": False,
     "download.directory_upgrade": True,
     "safebrowsing.enabled": True
     }
     options.add_experimental_option("prefs", prefs)
 
-    # Initialize the WebDriver
-    driver = Chrome(options=options)
-
-    # Open the index.html file
-    local_url = "http://localhost:8000/index.html"
-    driver.get(local_url)
-    time.sleep(1)
-
-    # Execute JavaScript to call the function
-    driver.execute_script("exportSvgForGerbolyzation();")
-
-    # Wait for the download to complete
-    time.sleep(1)
-
-    # Close the WebDriver
-    driver.quit()
-
-    # Properly shutdown the server
-    httpd.shutdown()
-    httpd.server_close()
-    server_thread.join()
+    try:
+        with Chrome(options=options) as driver:
+            driver.get("http://localhost:8000/index.html")
+            WebDriverWait(driver, 60).until(
+                lambda browser: browser.execute_script(
+                    "return typeof flapGenerator !== 'undefined' && "
+                    "flapGenerator.flaps.length === arguments[0] && "
+                    "flapGenerator.fontSize === arguments[1];",
+                    len(project["flaps"]),
+                    project["font"]["size"],
+                ),
+                "The default flap project did not finish loading.",
+            )
+            driver.execute_script("exportSvgForGerbolyzation();")
+            WebDriverWait(driver, 60).until(
+                lambda _: archive.is_file(),
+                "The flap archive was not downloaded.",
+            )
+        with ZipFile(archive) as exported:
+            if exported.testzip() is not None:
+                raise ValueError("The downloaded flap archive is corrupt.")
+            svg_files = [name for name in exported.namelist() if name.endswith(".svg")]
+            if len(svg_files) != len(project["flaps"]):
+                raise ValueError("The flap archive does not contain the expected SVGs.")
+    finally:
+        httpd.shutdown()
+        httpd.server_close()
+        server_thread.join()
 
 if __name__ == '__main__':
     parser = argparse.ArgumentParser(description='Run the browser-based flap generator and download the generated flap zip file.')

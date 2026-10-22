@@ -1,0 +1,45 @@
+{
+    "name": "OpenFlap: Combined",
+    "build": {
+        "dockerfile": "Dockerfile",
+        "context": "."
+    },
+    "remoteUser": "openflap",
+    "containerUser": "openflap",
+    "overrideCommand": false,
+    "customizations": {
+        "vscode": {
+            "settings": {
+                "terminal.integrated.defaultProfile.linux": "bash",
+                "idf.eimIdfJsonPath": "/home/openflap/.espressif/tools/eim_idf.json",
+                "idf.currentSetup": "/home/openflap/.espressif/v5.3.1/esp-idf",
+                "idf.showOnboardingOnInit": false,
+                "idf.buildPath": "${workspaceFolder}/build/controller",
+                "idf.gitPath": "/usr/bin/git",
+                "cmake.configureOnOpen": false,
+                "C_Cpp.clang_format_path": "/opt/openflap-tools/bin/clang-format"
+            },
+            "extensions": [
+                "espressif.esp-idf-extension",
+                "ms-vscode.cmake-tools",
+                "ms-vscode.cpptools",
+                "ms-vscode.vscode-serial-monitor",
+                "marus25.cortex-debug",
+                "streetsidesoftware.code-spell-checker",
+                "jkearins.action-buttons-ext",
+                "ms-python.black-formatter",
+                "ms-vscode.live-server"
+            ]
+        }
+    },
+    "runArgs": [
+        "--privileged",
+        "--hostname=openflap",
+        "--shm-size=1g"
+    ],
+    "mounts": [
+        "source=/dev,target=/dev,type=bind"
+    ],
+    "postCreateCommand": "bash .devcontainer/combined/configure-workspace.sh",
+    "postStartCommand": "bash /usr/local/share/openflap/smoke-test.sh"
+}

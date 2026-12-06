@@ -42,11 +42,13 @@ typedef struct of_ctx_tag {
     interp_ctx_t sd_interpolation_ctx;   /**< speed to decay interpolation context. */
     interp_ctx_t ds_interpolation_ctx;   /**< distance to speed interpolation context. */
 
-    int32_t encoder_rps_x100_setpoint;       /**< The desired speed of the encoder in RPS x100. */
-    int32_t encoder_rps_x100_actual;         /**< The actual speed of the encoder in RPS x100. */
-    uint16_t flap_position_prev;             /**< The previous position of flap wheel. */
-    uint32_t flap_position_change_tick_prev; /**< The last tick when the encoder value changed. */
-    uint32_t motor_backspin_timeout_tick;    /**< When the distance reaches 0, reverse motor until timeout. */
+    int32_t encoder_rps_x100_setpoint;     /**< The desired speed of the encoder in RPS x100. */
+    int32_t encoder_rps_x100_actual;       /**< The actual speed of the encoder in RPS x100. */
+    uint8_t encoder_pulse_count;           /**< Forward pulse count (modulo 256), sampled every sensor tick. */
+    uint8_t encoder_pulse_count_prev;      /**< Pulse count used by the previous speed measurement. */
+    uint32_t encoder_pulse_tick_prev;      /**< Sensor tick of the previous speed measurement. */
+    uint32_t motor_backspin_delay_tick;    /**< Keep the motor rotating after reaching desired position. */
+    uint32_t motor_backspin_duration_tick; /**< When the distance reaches 0, reverse motor until timeout. */
     uint16_t flap_distance_prev;
 } of_ctx_t;
 
@@ -124,9 +126,10 @@ void encoder_zero(of_ctx_t *ctx);
 void motor_control_loop(of_ctx_t *ctx, uint32_t cl_tick);
 
 /**
- * \brief Calculate the speed of the encoder based on the current and previous position.
+ * \brief Calculate the speed from forward encoder pulses, excluding homing position corrections.
  *
  * \param[inout] ctx A pointer to the openflap context.
+ * \param[in] sens_tick The current sensor tick (1 kHz).
  */
 void of_encoder_speed_calc(of_ctx_t *ctx, uint32_t sens_tick);
 

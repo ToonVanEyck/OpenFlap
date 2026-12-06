@@ -69,6 +69,11 @@
                                             <div class="module_settings_entry_title">Version</div>
                                             <div class="module_settings_entry_value" id="module_version_#"></div>
                                         </div>
+                                        <div class="module_settings_info_entry">
+                                            <button type="button" class="button module_identify" id="module_identify_#"
+                                                aria-pressed="false" title="Hold to light this module's LED">Identify</button>
+                                        </div>
+                                        <div id="module_identify_status_#" role="status"></div>
                                     </div>
                                 </div>
                                 <div class="module_settings_properties module_settings_card">
@@ -184,6 +189,28 @@
                                                 <input class="module_setting_entry_color" id="module_color_background_#"
                                                     type="color" />
                                             </div>
+                                            <div class="module_settings_info_entry">
+                                                <div class="module_settings_info_entry_checkbox">
+                                                    <input id="module_backspin_enabled_#" type="checkbox" aria-label="Update backspin delay" />
+                                                </div>
+                                                <div class="module_settings_entry_title">Backspin Delay</div>
+                                            </div>
+                                            <div class="module_settings_info_entry">
+                                                <div class="module_settings_info_entry_checkbox"></div>
+                                                <div class="module_setting_backspin_controls">
+                                                    <select class="module_setting_backspin_character"
+                                                        id="module_backspin_character_#" aria-label="Backspin character"></select>
+                                                    <input class="module_setting_entry_number" id="module_backspin_delay_#"
+                                                        type="number" min="0" max="50" step="1" required
+                                                        aria-label="Backspin delay in ticks" />
+                                                </div>
+                                            </div>
+                                            <div class="module_settings_info_entry">
+                                                <div class="module_settings_info_entry_checkbox"></div>
+                                                <input class="button" id="module_backspin_decrement_#" type="button" value="Decrement all" />
+                                                <input class="button" id="module_backspin_increment_#" type="button" value="Increment all" />
+                                            </div>
+                                            <div class="module_settings_info_entry" id="module_backspin_status_#" role="status"></div>
                                         </div>
                                     </div>
                                 </div>

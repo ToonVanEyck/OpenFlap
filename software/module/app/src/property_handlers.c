@@ -65,15 +65,15 @@ bool property_module_info_get(void *userdata, uint16_t node_idx, uint8_t *buf, s
 
 bool property_character_set_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
 {
-    if (*(uint16_t *)&buf != SYMBOL_CNT) {
+    if ((*size) * 4 != SYMBOL_CNT) {
         return false;
     }
 
-    if (!memcmp(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT)) {
-        return true; /* Already Set. */
+    if (memcmp(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT)) {
+        memcpy(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT);
+        of_ctx->store_config = true;
     }
-    memcpy(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT);
-    of_ctx->store_config = true;
+
     return true;
 }
 bool property_character_set_get(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
@@ -218,6 +218,33 @@ bool ir_threshold_property_get(void *userdata, uint16_t node_idx, uint8_t *buf, 
     return true;
 }
 
+bool backspin_delay_property_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    if (*size != SYMBOL_CNT) {
+        return false;
+    }
+
+    if (memcmp(of_ctx->of_config.backspin_delay_ticks, buf, *size)) {
+        memcpy(of_ctx->of_config.backspin_delay_ticks, buf, *size);
+        of_ctx->store_config = true;
+    }
+
+    return true;
+}
+
+bool backspin_delay_property_get(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    *size = SYMBOL_CNT;
+    memcpy(buf, of_ctx->of_config.backspin_delay_ticks, *size);
+    return true;
+}
+
+bool led_property_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    of_hal_led_set(buf[0] & 1);
+    return true;
+}
+
 void property_handlers_init(of_ctx_t *ctx)
 {
     of_ctx = ctx;
@@ -254,4 +281,10 @@ void property_handlers_init(of_ctx_t *ctx)
 
     mdl_prop_list[OF_MDL_PROP_IR_THRESHOLD].handler.set = ir_threshold_property_set;
     mdl_prop_list[OF_MDL_PROP_IR_THRESHOLD].handler.get = ir_threshold_property_get;
+
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.set = backspin_delay_property_set;
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.get = backspin_delay_property_get;
+
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.set = led_property_set;
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.get = NULL;
 }

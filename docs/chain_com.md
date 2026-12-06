@@ -19,20 +19,21 @@ These are the currently supported properties:
 
 | Value | Property          | Read Size | Write Size | Description                                                                  |
 |-------|-------------------|-----------|------------|------------------------------------------------------------------------------|
-| 0     | NONE              | 0         | 0          | Nothing                                                                      |
-| 1     | Firmware Version  | Dynamic   | 0          | Contains the firmware version                                                |
-| 2     | Firmware Update   | 0         | 130        | Used for performing a firmware update.                                       |
-| 3     | Command           | 0         | 1          | Write a special command, e.g.: reboot, ...                                   |
-| 4     | Module Info       | 1         | 0          | Property containing the module type and column end information.              |
-| 5     | Character Set     | Dynamic   | Dynamic    | The possible characters supported by this module.                            |
-| 6     | Character Index   | 1         | 1          | The index of the character displayed in the character set.                   |
-| 7     | Encoder Offset    | 1         | 1          | The offset between the encoder 'zero' and the first character in the set.    |
-| 8     | Color             | 2         | 2          | Flap fore- and background colors.                                            |
-| 9     | Motion            | 4         | 4          | Rotational speed control.                                                    |
-| 10    | Minimum rotation  | 1         | 1          | The minimum number of flaps that should be rotated when changing characters. |
-| 11    | Sensor threshold  | 4         | 4          | Threshold values for the IR encoders.                                        |
+| 0     | Firmware Version  | Dynamic   | 0          | Contains the firmware version                                                |
+| 1     | Firmware Update   | 0         | 130        | Used for performing a firmware update.                                       |
+| 2     | Command           | 0         | 1          | Write a special command, e.g.: reboot, ...                                   |
+| 3     | Module Info       | 1         | 0          | Property containing the module type and column end information.              |
+| 4     | Character Set     | Dynamic   | Dynamic    | The possible characters supported by this module.                            |
+| 5     | Character Index   | 1         | 1          | The index of the character displayed in the character set.                   |
+| 6     | Encoder Offset    | 1         | 1          | The offset between the encoder 'zero' and the first character in the set.    |
+| 7     | Color             | 2         | 2          | Flap fore- and background colors.                                            |
+| 8     | Motion            | 4         | 4          | Rotational speed control.                                                    |
+| 9     | Minimum rotation  | 1         | 1          | The minimum number of flaps that should be rotated when changing characters. |
+| 10    | Sensor threshold  | 4         | 4          | Threshold values for the IR encoders.                                        |
+| 11    | Backspin Delay    | Dynamic   | Dynamic    | Per character backspin delay.                                                |
+| 12    | Indicator         | 1         | 0          | Status indicator LED for the module.                                         |
 
-## Checksum 
+## Checksum
 
 The tree primary message types (read all, write all, write sequential) include some form of single byte checksum. This checksum allows the controller and modules to verify that the message was received correctly. The checksum is calculated by summing all bytes in the message (excluding the checksum byte itself) and taking the least significant byte of the result. The location and number of checksum bytes depends on the message type.
 

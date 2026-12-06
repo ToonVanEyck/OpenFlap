@@ -10,6 +10,8 @@
 #define MOTOR_BACKSPIN_DURATION_TICKS (25)
 /** The motor will revers direction with this pwm value after reaching the desired flap. */
 #define MOTOR_BACKSPIN_PWM (350)
+/** The motor will use this pwm value while extending its rotation. */
+#define MOTOR_EXTENSION_PWM (200)
 
 typedef struct {
     uint8_t increment_pattern;
@@ -73,6 +75,10 @@ void of_encoder_position_update(of_ctx_t *ctx)
     if (qem == 2) {
         printf("Invalid QEM value: %d\n", qem);
         return;
+    }
+
+    if (qem == 1 && backspin_prevention >= 0) {
+        ctx->encoder_pulse_count++;
     }
 
     /* Check if we have a zero or full pattern. */
@@ -145,8 +151,7 @@ void comms_state_update(of_ctx_t *ctx)
 
 void encoder_increment(of_ctx_t *ctx)
 {
-    ctx->flap_position_prev = ctx->flap_position;
-    ctx->flap_position      = flapIndex_wrap_calc(ctx->flap_position + 1);
+    ctx->flap_position = flapIndex_wrap_calc(ctx->flap_position + 1);
     distance_update(ctx);
 }
 
@@ -154,8 +159,7 @@ void encoder_increment(of_ctx_t *ctx)
 
 void encoder_zero(of_ctx_t *ctx)
 {
-    ctx->flap_position_prev = ctx->flap_position;
-    ctx->flap_position      = ctx->of_config.encoder_offset;
+    ctx->flap_position = ctx->of_config.encoder_offset;
     distance_update(ctx);
 }
 
@@ -193,9 +197,16 @@ void motor_control_loop(of_ctx_t *ctx, uint32_t cl_tick)
     /* Skip if we are in manual control mode. */
     if (ctx->motor_control_override == false) {
         if (ctx->flap_distance == 0 && ctx->flap_distance_prev != 0) {
-            ctx->motor_backspin_timeout_tick = MOTOR_BACKSPIN_DURATION_TICKS;
-        } else if (ctx->motor_backspin_timeout_tick) {
-            ctx->motor_backspin_timeout_tick--;
+            ctx->motor_backspin_duration_tick = MOTOR_BACKSPIN_DURATION_TICKS;
+            ctx->motor_backspin_delay_tick =
+                ctx->of_config.backspin_delay_ticks[(ctx->flap_setpoint / ENCODER_PULSES_PER_SYMBOL) % SYMBOL_CNT];
+        }
+        if (ctx->motor_backspin_delay_tick) {
+            ctx->motor_backspin_delay_tick--;
+            cl_speed       = MOTOR_EXTENSION_PWM;
+            decay_setpoint = 1000;
+        } else if (ctx->motor_backspin_duration_tick) {
+            ctx->motor_backspin_duration_tick--;
             cl_speed       = -MOTOR_BACKSPIN_PWM;
             decay_setpoint = 1000;
         } else if (ctx->flap_distance == 0) {
@@ -226,16 +237,18 @@ void motor_control_loop(of_ctx_t *ctx, uint32_t cl_tick)
 
 void of_encoder_speed_calc(of_ctx_t *ctx, uint32_t sens_tick)
 {
-    /* Calculate the average actual speed. */
-    if (ctx->flap_position != ctx->flap_position_prev) {
-        int16_t flap_position_delta    = flapIndex_wrap_calc((int16_t)ctx->flap_position - ctx->flap_position_prev);
-        int32_t flap_change_time_delta = (int32_t)sens_tick - ctx->flap_position_change_tick_prev;
-        int32_t ticks_per_rev          = ENCODER_PULSES_PER_REVOLUTION * flap_change_time_delta / flap_position_delta;
-        ctx->encoder_rps_x100_actual   = (ctx->encoder_rps_x100_actual * 7 + (100000 / ticks_per_rev)) / 8;
-        ctx->flap_position_change_tick_prev = sens_tick;
-        ctx->flap_position_prev             = ctx->flap_position;
-    } else if (sens_tick >= ctx->flap_position_change_tick_prev + 200) {
-        /* If no position change for a while, reset the average speed */
+    uint8_t pulse_delta = ctx->encoder_pulse_count - ctx->encoder_pulse_count_prev;
+    uint32_t tick_delta = sens_tick - ctx->encoder_pulse_tick_prev;
+
+    /* Homing can move flap_position backwards without any corresponding wheel motion. */
+    if (pulse_delta != 0 && tick_delta != 0) {
+        /* Divide in this order to avoid overflowing after a long idle or needing 64-bit arithmetic. */
+        int32_t speed                 = (100000U * pulse_delta / ENCODER_PULSES_PER_REVOLUTION) / tick_delta;
+        ctx->encoder_rps_x100_actual  = (ctx->encoder_rps_x100_actual * 7 + speed) / 8;
+        ctx->encoder_pulse_tick_prev  = sens_tick;
+        ctx->encoder_pulse_count_prev = ctx->encoder_pulse_count;
+    } else if (tick_delta >= 200) {
+        /* If no forward pulse for a while, reset the average speed. */
         ctx->encoder_rps_x100_actual = 0;
     }
 }

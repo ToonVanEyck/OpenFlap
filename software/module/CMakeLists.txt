@@ -59,7 +59,6 @@ if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "ARM")
     add_custom_target(flash_target
         COMMENT "Flashing Btl + App + Cfg on Puya board"
         COMMAND pyocd load 
-                --probe `pyocd list | grep -Po '[0-9a-z]{48}|LU_2022_8888'`
                 --pack ${CMAKE_SOURCE_DIR}/Puya.PY32F0xx_DFP.1.1.7.pack 
                 --target ${PUYA_CHIP} 
                 --erase chip
@@ -71,7 +70,6 @@ if("${CMAKE_SYSTEM_PROCESSOR}" STREQUAL "ARM")
     add_custom_target(flash_app
         COMMENT "Flashing Btl + App on Puya board"
         COMMAND pyocd load 
-                --probe `pyocd list | grep -Po '[0-9a-z]{48}|LU_2022_8888'`
                 --pack ${CMAKE_SOURCE_DIR}/Puya.PY32F0xx_DFP.1.1.7.pack 
                 --target ${PUYA_CHIP} 
                 ${CMAKE_BINARY_DIR}/bin/${PROJECT_NAME}_App.hex

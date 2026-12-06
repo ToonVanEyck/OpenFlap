@@ -92,6 +92,16 @@ body {
     pointer-events: none;
 }
 
+.module_identify {
+    touch-action: none;
+    user-select: none;
+}
+
+.module_identify[aria-pressed="true"] {
+    background-color: var(--accent-color);
+    color: var(--bg-color);
+}
+
 .characterInput {
     caret-color: transparent;
 }
@@ -259,7 +269,8 @@ tr:nth-of-type(even) td {
     height: 22px;
 }
 
-input {
+input,
+button.button {
     font-family: "Red Hat Mono", monospace;
     background-color: var(--bg-color);
     border: solid 1px var(--fg-color);
@@ -386,6 +397,32 @@ input::file-selector-button:active {
     height: 22px;
     width: 60px;
     font-size: 16px;
+}
+
+.module_setting_backspin_controls {
+    display: flex;
+    flex-grow: 1;
+    justify-content: space-between;
+    gap: 8px;
+}
+
+.module_setting_backspin_controls select,
+.module_setting_backspin_controls input {
+    box-sizing: border-box;
+    width: 64px;
+    height: 24px;
+}
+
+.module_setting_backspin_character {
+    font: 14px "Red Hat Mono", monospace;
+    background-color: var(--bg-color);
+    color: var(--fg-color);
+    border: solid 1px var(--fg-color);
+    border-radius: 5px;
+}
+
+.module_settings_info_entry .button + .button {
+    margin-left: 8px;
 }
 
 .module_setting_entry_multiline_text {

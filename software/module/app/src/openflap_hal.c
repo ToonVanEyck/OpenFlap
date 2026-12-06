@@ -148,9 +148,9 @@ bool of_hal_debug_pin_get(uint8_t pin)
 void of_hal_led_set(bool value)
 {
     if (value) {
-        LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_7);
-    } else {
         LL_GPIO_ResetOutputPin(GPIOB, LL_GPIO_PIN_7);
+    } else {
+        LL_GPIO_SetOutputPin(GPIOB, LL_GPIO_PIN_7);
     }
 }
 

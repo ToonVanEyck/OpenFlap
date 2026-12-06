@@ -22,13 +22,14 @@ typedef struct {
 typedef struct {
     uint8_t encoder_offset; /**< Offset of the encoder compared to the actual symbol index. */
     struct {
-        uint16_t lower;              /**< Value for the lower threshold. */
-        uint16_t upper;              /**< Value for the upper threshold. */
-    } ir_threshold;                  /**< Sensor thresholds for IR sensors. */
-    uint8_t base_speed;              /**< Base speed of the flap wheel. */
-    uint32_t symbol_set[SYMBOL_CNT]; /**< An array of all supported symbols. */
-    uint8_t minimum_rotation;        /**< Add a complete rotation if the minimum distance between the current flap and
-                                         destination flap is not met. */
+        uint16_t lower;                       /**< Value for the lower threshold. */
+        uint16_t upper;                       /**< Value for the upper threshold. */
+    } ir_threshold;                           /**< Sensor thresholds for IR sensors. */
+    uint8_t base_speed;                       /**< Base speed of the flap wheel. */
+    uint32_t symbol_set[SYMBOL_CNT];          /**< An array of all supported symbols. */
+    uint8_t backspin_delay_ticks[SYMBOL_CNT]; /**< Additional forward rotation applied before reversing the motor. */
+    uint8_t minimum_rotation; /**< Add a complete rotation if the minimum distance between the current flap and
+                                   destination flap is not met. */
     struct {
         uint32_t foreground;   /**< The foreground color of the flaps. */
         uint32_t background;   /**< The background color of the flaps. */

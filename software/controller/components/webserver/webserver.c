@@ -182,11 +182,11 @@ static int websocket_logger_func(const char *fmt, va_list args)
         /* Message is to long and will be truncated. */
         log_msg_len = sizeof(log_msg) - 1;
         strcpy(&log_msg[sizeof(log_msg) - 5], "...\n");
-        ESP_LOGW(TAG, "Log message truncated");
+        printf("WEBSERVER: Log message truncated\n");
     }
 
     /* Print the message to UART. */
-    printf(log_msg);
+    printf("%s", log_msg);
 
     /* Send from task or ISR context appropriately; drop if buffer is full. */
     if (xPortInIsrContext()) {
@@ -237,7 +237,7 @@ static void websocket_logger_task(void *pvParameters)
                     if (httpd_ws_get_fd_info(webserver_ctx->server, node->socket_fd) == HTTPD_WS_CLIENT_WEBSOCKET &&
                         httpd_ws_send_frame_async(webserver_ctx->server, node->socket_fd, &frame) != ESP_OK) {
                         /* Avoid ESP_LOG* here to prevent recursion into the vprintf hook. */
-                        ESP_LOGW(TAG, "WS send failed, removing socket (fd:%d)\n", node->socket_fd);
+                        printf("WEBSERVER: WS send failed, removing socket (fd:%d)\n", node->socket_fd);
                         SLIST_REMOVE(&webserver_ctx->ws_fd_list, node, ws_list_node_tag, nodes);
                         free(node);
                     }

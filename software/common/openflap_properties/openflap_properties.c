@@ -14,6 +14,8 @@ mdl_prop_t mdl_prop_list[OF_MDL_PROP_CNT] = {
     [OF_MDL_PROP_MOTION]           = {.attribute = {.name = "motion"}},
     [OF_MDL_PROP_MINIMUM_ROTATION] = {.attribute = {.name = "minimum_rotation"}},
     [OF_MDL_PROP_IR_THRESHOLD]     = {.attribute = {.name = "ir_threshold"}},
+    [OF_MDL_PROP_BACKSPIN_DELAY]   = {.attribute = {.name = "backspin_delay_ticks"}},
+    [OF_MDL_PROP_INDICATOR]        = {.attribute = {.name = "indicator"}},
 };
 
 static const char *of_cmd_prop_cmd_names[CMD_MAX] = {OF_PROP_CMD_GENERATOR(GENERATE_2ND_FIELD)};

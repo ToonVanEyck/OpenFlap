@@ -326,7 +326,6 @@ bool character_set_from_bin(void *userdata, uint16_t node_idx, uint8_t *buf, siz
 {
     module_t *module = bin_handler_args_validate(userdata, node_idx, buf, size);
     ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
-
     ESP_RETURN_ON_FALSE(*size % 4 == 0, false, TAG, "Invalid binary size, expected multiple of 4.");
 
     /* Allocate memory for the character set. */
@@ -363,6 +362,7 @@ bool character_set_to_bin(void *userdata, uint16_t node_idx, uint8_t *buf, size_
     ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
 
     /* Check if the character set has been initialized before. */
+    ESP_RETURN_ON_FALSE(module->character_set != NULL, false, TAG, "Character set is NULL");
     ESP_RETURN_ON_FALSE(module->character_set->size > 0, false, TAG, "Character set size is 0");
     ESP_RETURN_ON_FALSE(module->character_set->data != NULL, false, TAG, "Character set is NULL");
 
@@ -400,6 +400,8 @@ bool character_set_from_json(void *userdata, uint16_t node_idx, void *data)
         ESP_RETURN_ON_FALSE(cJSON_IsString(character_set_entry), false, TAG, "Expected an array of strings but got %s",
                             character_set_entry->valuestring);
     }
+
+    ESP_RETURN_ON_FALSE(module->character_set != NULL, false, TAG, "Character set is NULL");
 
     /* Get the character set size and allocate memory. */
     ESP_RETURN_ON_FALSE(module->character_set->size == cJSON_GetArraySize(json), false, TAG,
@@ -441,19 +443,26 @@ bool character_set_to_json(void *userdata, uint16_t node_idx, void *data)
 {
     module_t *module = json_handler_args_validate(userdata, node_idx, data);
     ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
-    cJSON **json = (cJSON **)data;
+    ESP_RETURN_ON_FALSE(module->character_set != NULL && module->character_set->size > 0 &&
+                            module->character_set->data != NULL,
+                        false, TAG, "Character set is not initialized");
 
-    ESP_RETURN_ON_FALSE(module->character_set->size > 0, false, TAG, "Character set size is 0");
-
-    *json = cJSON_CreateArray();
-    ESP_RETURN_ON_FALSE(*json != NULL, false, TAG, "Memory allocation failed");
+    cJSON **json_output = (cJSON **)data;
+    cJSON *json_array   = cJSON_CreateArray();
+    ESP_RETURN_ON_FALSE(json_array != NULL, false, TAG, "Memory allocation failed");
 
     for (int i = 0; i < module->character_set->size; i++) {
         cJSON *character_entry = cJSON_CreateString((char *)(&module->character_set->data[i * 4]));
-        ESP_RETURN_ON_FALSE(character_entry != NULL, false, TAG, "Memory allocation failed");
-        cJSON_AddItemToArray(*json, character_entry);
+        if (character_entry == NULL || !cJSON_AddItemToArray(json_array, character_entry)) {
+            cJSON_Delete(character_entry);
+            cJSON_Delete(json_array);
+            ESP_LOGE(TAG, "Failed to create character set entry");
+            return false;
+        }
     }
 
+    cJSON_Delete(*json_output);
+    *json_output = json_array;
     return true;
 }
 
@@ -1263,6 +1272,245 @@ bool ir_threshold_compare(const void *userdata_a, const void *userdata_b)
     return memcmp(ir_threshold_a, ir_threshold_b, sizeof(ir_threshold_property_t)) == 0;
 }
 
+//======================================================================================================================
+// BACKSPIN DELAY PROPERTY HANDLER
+//======================================================================================================================
+
+/**
+ * \brief Deserialize a byte array into a property.
+ *
+ * \param[inout] userdata The display containing the module.
+ * \param[in] node_idx The node index of the module in the display.
+ * \param[in] buf The byte array to deserialize.
+ * \param[in] size The size of the byte array.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool backspin_delay_from_bin(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    module_t *module = bin_handler_args_validate(userdata, node_idx, buf, size);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+    ESP_RETURN_ON_FALSE(*size > 0, false, TAG, "Invalid backspin delay size");
+
+    /* Allocate memory for the backspin delay property */
+    backspin_delay_property_t *new_backspin_delays = backspin_delay_new((uint8_t)*size);
+    ESP_RETURN_ON_FALSE(new_backspin_delays != NULL, false, TAG, "Memory allocation failed");
+
+    /* Free the existing backspin delay property if it exists */
+    backspin_delay_free(module->backspin_delay_ticks);
+
+    /* Update the module's backspin delay property */
+    module->backspin_delay_ticks = new_backspin_delays;
+
+    /* Copy the data from the buffer into the new backspin delay property */
+    memcpy(new_backspin_delays->data, buf, *size);
+
+    return true;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * \brief Serialize the property into a byte array.
+ *
+ * \param[inout] userdata The display containing the module.
+ * \param[in] node_idx The node index of the module in the display.
+ * \param[out] buf The byte array to serialize.
+ * \param[out] size The size of the byte array after serialization.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool backspin_delay_to_bin(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    module_t *module = bin_handler_args_validate(userdata, node_idx, buf, size);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks != NULL, false, TAG, "Backspin delays are not initialized");
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks->size > 0, false, TAG, "Backspin delay size is not initialized");
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks->data != NULL, false, TAG,
+                        "Backspin delay data is not initialized");
+
+    *size = module->backspin_delay_ticks->size;
+
+    /* Copy the backspin delay data into the buffer */
+    memcpy(buf, module->backspin_delay_ticks->data, *size);
+    return true;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * \brief Populate the property from a json object.
+ *
+ * \param[inout] userdata The module containing the property.
+ * \param[in] node_idx The node index of the module. (Not used.)
+ * \param[in] data The json object in which we will store the property.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool backspin_delay_from_json(void *userdata, uint16_t node_idx, void *data)
+{
+    module_t *module = json_handler_args_validate(userdata, node_idx, data);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+    cJSON *json = data;
+
+    /* Validate the json. */
+    ESP_RETURN_ON_FALSE(cJSON_IsArray(json), false, TAG, "Expected an array of numbers");
+
+    cJSON *backspin_delay_entry = NULL;
+    cJSON_ArrayForEach(backspin_delay_entry, json)
+    {
+        ESP_RETURN_ON_FALSE(cJSON_IsNumber(backspin_delay_entry), false, TAG, "Expected an array of numbers but got %s",
+                            backspin_delay_entry->valuestring);
+    }
+
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks != NULL, false, TAG, "Backspin delay is NULL");
+
+    /* Get the backspin delay array size and allocate memory. */
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks->size == cJSON_GetArraySize(json), false, TAG,
+                        "Expected a backspin delay array of size %d", module->backspin_delay_ticks->size);
+
+    /* Allocate memory for the new backspin delay array. */
+    backspin_delay_property_t *new_backspin_delay = backspin_delay_new(module->backspin_delay_ticks->size);
+    ESP_RETURN_ON_FALSE(new_backspin_delay != NULL, false, TAG, "Memory allocation failed");
+
+    /* Free the old backspin delay array. */
+    backspin_delay_free(module->backspin_delay_ticks);
+
+    /* Update the module with the new backspin delay array. */
+    module->backspin_delay_ticks = new_backspin_delay;
+
+    /* Copy the backspin delay data from the json object. */
+    for (int i = 0; i < module->backspin_delay_ticks->size; i++) {
+        /* Get new entry from json. */
+        cJSON *backspin_delay_entry = cJSON_GetArrayItem(json, i);
+        /* Copy new entry. */
+        module->backspin_delay_ticks->data[i] = (uint8_t)backspin_delay_entry->valueint;
+    }
+
+    return true;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * \brief Convert the property into it's json representation.
+ *
+ * \param[in] userdata The module containing the property.
+ * \param[in] node_idx The node index of the module. (Not used.)
+ * \param[out] data The json object in which we will store the property.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool backspin_delay_to_json(void *userdata, uint16_t node_idx, void *data)
+{
+    module_t *module = json_handler_args_validate(userdata, node_idx, data);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+    ESP_RETURN_ON_FALSE(module->backspin_delay_ticks != NULL && module->backspin_delay_ticks->size > 0 &&
+                            module->backspin_delay_ticks->data != NULL,
+                        false, TAG, "Backspin delays are not initialized");
+
+    cJSON **json_output = (cJSON **)data;
+    cJSON *json_array   = cJSON_CreateArray();
+    ESP_RETURN_ON_FALSE(json_array != NULL, false, TAG, "Failed to create backspin delay array");
+
+    for (size_t i = 0; i < module->backspin_delay_ticks->size; i++) {
+        cJSON *entry = cJSON_CreateNumber(module->backspin_delay_ticks->data[i]);
+        if (entry == NULL || !cJSON_AddItemToArray(json_array, entry)) {
+            cJSON_Delete(entry);
+            cJSON_Delete(json_array);
+            ESP_LOGE(TAG, "Failed to create backspin delay entry");
+            return false;
+        }
+    }
+
+    cJSON_Delete(*json_output);
+    *json_output = json_array;
+    return true;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * \brief Compare the properties of two modules.
+ *
+ * \param[in] module_a The first module to compare.
+ * \param[in] module_b The second module to compare.
+ *
+ * \return true if the properties are the same, false otherwise.
+ */
+bool backspin_delay_compare(const void *userdata_a, const void *userdata_b)
+{
+    ESP_RETURN_ON_FALSE(compare_handler_args_validate(userdata_a, userdata_b), false, TAG, "Invalid arguments");
+    const backspin_delay_property_t *a = ((const module_t *)userdata_a)->backspin_delay_ticks;
+    const backspin_delay_property_t *b = ((const module_t *)userdata_b)->backspin_delay_ticks;
+    if (a == NULL || b == NULL || a->size != b->size || a->data == NULL || b->data == NULL) {
+        return false;
+    }
+    return memcmp(a->data, b->data, a->size) == 0;
+}
+
+//======================================================================================================================
+// LED PROPERTY HANDLER
+//======================================================================================================================
+
+/**
+ * \brief Serialize the property into a byte array.
+ *
+ * \param[inout] userdata The display containing the module.
+ * \param[in] node_idx The node index of the module in the display.
+ * \param[out] buf The byte array to serialize.
+ * \param[out] size The size of the byte array after serialization.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool led_property_to_bin(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
+{
+    module_t *module = bin_handler_args_validate(userdata, node_idx, buf, size);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+
+    *size  = 1;
+    buf[0] = module->indicator ? 1 : 0;
+    return true;
+}
+
+/**
+ * \brief Populate the property from a json object.
+ *
+ * \param[inout] userdata The module containing the property.
+ * \param[in] node_idx The node index of the module. (Not used.)
+ * \param[in] data The json object in which we will store the property.
+ *
+ * \return true if the conversion was successful, false otherwise.
+ */
+bool led_property_from_json(void *userdata, uint16_t node_idx, void *data)
+{
+    module_t *module = json_handler_args_validate(userdata, node_idx, data);
+    ESP_RETURN_ON_FALSE(module != NULL, false, TAG, "Invalid arguments");
+    cJSON *json = data;
+    ESP_RETURN_ON_FALSE(cJSON_IsBool(json), false, TAG, "Expected a boolean");
+
+    module->indicator = cJSON_IsTrue(json);
+    return true;
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+/**
+ * \brief Compare the properties of two modules.
+ *
+ * \param[in] module_a The first module to compare.
+ * \param[in] module_b The second module to compare.
+ *
+ * \return true if the properties are the same, false otherwise.
+ */
+bool led_property_compare(const void *userdata_a, const void *userdata_b)
+{
+    ESP_RETURN_ON_FALSE(compare_handler_args_validate(userdata_a, userdata_b), false, TAG, "Invalid arguments");
+
+    return ((const module_t *)userdata_a)->indicator == ((const module_t *)userdata_b)->indicator;
+}
+
 //----------------------------------------------------------------------------------------------------------------------
 
 void of_property_handlers_init(void)
@@ -1332,6 +1580,18 @@ void of_property_handlers_init(void)
     mdl_prop_list[OF_MDL_PROP_IR_THRESHOLD].handler.get_alt = ir_threshold_to_json;
     mdl_prop_list[OF_MDL_PROP_IR_THRESHOLD].handler.set_alt = ir_threshold_from_json;
     mdl_prop_list[OF_MDL_PROP_IR_THRESHOLD].handler.compare = ir_threshold_compare;
+
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.set     = backspin_delay_from_bin;
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.get     = backspin_delay_to_bin;
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.get_alt = backspin_delay_to_json;
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.set_alt = backspin_delay_from_json;
+    mdl_prop_list[OF_MDL_PROP_BACKSPIN_DELAY].handler.compare = backspin_delay_compare;
+
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.set     = NULL; /* Not implemented : Write Only */
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.get     = led_property_to_bin;
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.get_alt = NULL; /* Not implemented : Write Only */
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.set_alt = led_property_from_json;
+    mdl_prop_list[OF_MDL_PROP_INDICATOR].handler.compare = led_property_compare;
 }
 //======================================================================================================================
 //                                                         PRIVATE FUNCTIONS

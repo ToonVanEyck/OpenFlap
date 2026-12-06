@@ -53,3 +53,7 @@ void firmware_version_free(firmware_version_property_t *firmware_version);
 character_set_property_t *character_set_new(uint8_t size);
 
 void character_set_free(character_set_property_t *character_set);
+
+backspin_delay_property_t *backspin_delay_new(uint8_t size);
+
+void backspin_delay_free(backspin_delay_property_t *backspin_delay);

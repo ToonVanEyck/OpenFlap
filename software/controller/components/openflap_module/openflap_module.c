@@ -46,6 +46,7 @@ void module_free(module_t *module)
     firmware_version_free(module->firmware_version);
     firmware_update_free(module->firmware_update);
     character_set_free(module->character_set);
+    backspin_delay_free(module->backspin_delay_ticks);
 
     free(module);
 }

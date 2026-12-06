@@ -181,3 +181,37 @@ void character_set_free(character_set_property_t *character_set)
     free(character_set->data);
     free(character_set);
 }
+
+//----------------------------------------------------------------------------------------------------------------------------------
+
+backspin_delay_property_t *backspin_delay_new(uint8_t size)
+{
+    backspin_delay_property_t *backspin_delay = malloc(sizeof(backspin_delay_property_t));
+    if (backspin_delay == NULL) {
+        return NULL;
+    }
+
+    backspin_delay->size     = size;
+    backspin_delay->reff_cnt = 1;
+    backspin_delay->data     = calloc(size, sizeof(*backspin_delay->data));
+    if (backspin_delay->data == NULL) {
+        free(backspin_delay);
+        return NULL;
+    }
+    return backspin_delay;
+}
+
+//----------------------------------------------------------------------------------------------------------------------------------
+
+void backspin_delay_free(backspin_delay_property_t *backspin_delay)
+{
+    if (backspin_delay == NULL) {
+        return;
+    }
+    if (backspin_delay->reff_cnt > 1) {
+        backspin_delay->reff_cnt--;
+        return;
+    }
+    free(backspin_delay->data);
+    free(backspin_delay);
+}

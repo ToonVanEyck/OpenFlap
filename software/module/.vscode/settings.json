@@ -3,42 +3,42 @@
         "commands": [
             {
                 "name": "🔨 Build",
-                "command": "cmake --toolchain ${workspaceFolder}/software/module/puya_toolchain.cmake -S ${workspaceFolder}/software/module/ -B ${workspaceFolder}/build/module -Wno-dev && cmake --build ${workspaceFolder}/build/module && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 ${workspaceFolder}/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
+                "command": "cmake --toolchain /workspaces/OpenFlap/software/module/puya_toolchain.cmake -S /workspaces/OpenFlap/software/module/ -B /workspaces/OpenFlap/build/module -Wno-dev && cmake --build /workspaces/OpenFlap/build/module && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 /workspaces/OpenFlap/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
                 "terminalName": "bash"
             },
             {
                 "name": "🧪 Test",
-                "command": "cmake --toolchain ${workspaceFolder}/software/module/linux_toolchain.cmake -S ${workspaceFolder}/software/module/ -B ${workspaceFolder}/build/module/tests -Wno-dev && cmake --build ${workspaceFolder}/build/module/tests && ctest --test-dir ${workspaceFolder}/build/module/tests",
+                "command": "cmake --toolchain /workspaces/OpenFlap/software/module/linux_toolchain.cmake -S /workspaces/OpenFlap/software/module/ -B /workspaces/OpenFlap/build/module/tests -Wno-dev && cmake --build /workspaces/OpenFlap/build/module/tests && ctest --test-dir /workspaces/OpenFlap/build/module/tests",
                 "terminalName": "bash",
             },
             {
                 "name": "📊 Coverage",
-                "command": "cmake --toolchain ${workspaceFolder}/software/module/linux_toolchain.cmake -S ${workspaceFolder}/software/module/ -B ${workspaceFolder}/build/module/tests -Wno-dev && cmake --build ${workspaceFolder}/build/module/tests --target coverage && ls ${workspaceFolder}/build/module/tests/coverage/index.html",
+                "command": "cmake --toolchain /workspaces/OpenFlap/software/module/linux_toolchain.cmake -S /workspaces/OpenFlap/software/module/ -B /workspaces/OpenFlap/build/module/tests -Wno-dev && cmake --build /workspaces/OpenFlap/build/module/tests --target coverage && ls /workspaces/OpenFlap/build/module/tests/coverage/index.html",
                 "terminalName": "bash",
             },
             {
                 "name": "⚡ Flash All",
-                "command": "cmake --build ${workspaceFolder}/build/module --target flash_target && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 ${workspaceFolder}/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
+                "command": "cmake --build /workspaces/OpenFlap/build/module --target flash_target && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 /workspaces/OpenFlap/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
                 "terminalName": "bash"
             },
             {
                 "name": "⚡ Flash App",
-                "command": "cmake --build ${workspaceFolder}/build/module --target flash_app && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 ${workspaceFolder}/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
+                "command": "cmake --build /workspaces/OpenFlap/build/module --target flash_app && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 /workspaces/OpenFlap/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
                 "terminalName": "bash"
             },
             {
                 "name": " 📡 OTA",
-                "command": "${workspaceFolder}/software/module/local_ota.py ${workspaceFolder}/build/module/bin/OpenFlap_Module_App.bin",
+                "command": "/workspaces/OpenFlap/software/module/local_ota.py /workspaces/OpenFlap/build/module/bin/OpenFlap_Module_App.bin",
                 "terminalName": "bash"
             },
             {
                 "name": "👀 Rtt",
-                "command": "cmake --build ${workspaceFolder}/build/module --target rtt",
+                "command": "cmake --build /workspaces/OpenFlap/build/module --target rtt",
                 "terminalName": "bash"
             },
             {
                 "name": "🔨 Build CC Test",
-                "command": "cmake --toolchain ${workspaceFolder}/software/module/puya_toolchain.cmake -S ${workspaceFolder}/software/module/ -B ${workspaceFolder}/build/module -Wno-dev -DTEST_CC=ON && cmake --build ${workspaceFolder}/build/module && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 ${workspaceFolder}/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
+                "command": "cmake --toolchain /workspaces/OpenFlap/software/module/puya_toolchain.cmake -S /workspaces/OpenFlap/software/module/ -B /workspaces/OpenFlap/build/module -Wno-dev -DTEST_CC=ON && cmake --build /workspaces/OpenFlap/build/module && echo -e \"New firmware CRC: \\\\033[1;35m$(tail -c 4 /workspaces/OpenFlap/build/module/bin/OpenFlap_Module_App.bin | xxd -p)\\\\033[0m\"",
                 "terminalName": "bash"
             },
         ]
@@ -48,6 +48,7 @@
         "openflap"
     ],
     "editor.formatOnSave": true,
-    "C_Cpp.clang_format_path": "/usr/bin/clang-format",
-    "C_Cpp.formatting": "clangFormat"
+    "C_Cpp.clang_format_path": "/opt/openflap-tools/bin/clang-format",
+    "C_Cpp.formatting": "clangFormat",
+    "idf.enableStatusBar": false
 }

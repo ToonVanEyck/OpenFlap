@@ -8,6 +8,7 @@ add_executable(${App}
     src/default_config.c
     src/checksum.c
     src/debug_term.c
+    src/debug_uart.c
     ../../common/openflap_properties/openflap_properties.c
 )
 

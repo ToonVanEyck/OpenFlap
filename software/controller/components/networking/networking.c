@@ -92,6 +92,7 @@ static void networking_event_handler(void *arg, esp_event_base_t event_base, int
                 break;
             case WIFI_EVENT_STA_CONNECTED:
                 ESP_LOGI(TAG, "ESP connected to AP");
+                wifi_connection_attempt_cnt = 0;
                 break;
             case WIFI_EVENT_STA_DISCONNECTED:
                 ESP_LOGI(TAG, "ESP disconnected from AP");

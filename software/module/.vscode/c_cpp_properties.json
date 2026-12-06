@@ -5,8 +5,8 @@
             "includePath": [
                 "${default}",
                 "/opt/unity/src",
-                "${workspaceFolder}/software/module/**"
-                // "${workspaceFolder}/software/common/**",
+                "/workspaces/OpenFlap/software/module/**",
+                "/workspaces/OpenFlap/software/common/**"
             ],
             "defines": [
                 "__STATIC_INLINE=static inline"

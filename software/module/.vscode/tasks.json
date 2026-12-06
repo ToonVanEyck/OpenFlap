@@ -2,14 +2,27 @@
     "version": "2.0.0",
     "tasks": [
         {
-            "label": "build",
+            "label": "Puya: Build",
             "type": "shell",
-            "command": "cmake --build build/module",
+            "command": "cmake --toolchain \"${workspaceFolder}/puya_toolchain.cmake\" -S \"${workspaceFolder}\" -B \"${workspaceFolder}/../../build/module\" && cmake --build \"${workspaceFolder}/../../build/module\"",
             "group": {
                 "kind": "build",
                 "isDefault": true
             },
-            "problemMatcher": []
+            "problemMatcher": ["$gcc"]
         },
+        {
+            "label": "Puya: Flash",
+            "type": "shell",
+            "command": "cmake --build \"${workspaceFolder}/../../build/module\" --target flash_target",
+            "dependsOn": "Puya: Build",
+            "problemMatcher": ["$gcc"]
+        },
+        {
+            "label": "Puya: Host Tests",
+            "type": "shell",
+            "command": "cmake --toolchain \"${workspaceFolder}/linux_toolchain.cmake\" -S \"${workspaceFolder}\" -B \"${workspaceFolder}/../../build/module-tests\" && cmake --build \"${workspaceFolder}/../../build/module-tests\" && ctest --test-dir \"${workspaceFolder}/../../build/module-tests\" --output-on-failure --no-tests=error",
+            "problemMatcher": ["$gcc"]
+        }
     ]
 }

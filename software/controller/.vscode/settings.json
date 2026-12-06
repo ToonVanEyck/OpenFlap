@@ -1,3 +1,9 @@
 {
-    "idf.currentSetup": "/home/openflap/.espressif/v5.3.1/esp-idf"
+    "idf.currentSetup": "/home/openflap/.espressif/v5.3.1/esp-idf",
+    "idf.enableStatusBar": true,
+    "idf.customExtraVars": {
+        "IDF_TARGET": "esp32s3"
+    },
+    "idf.port": "/dev/ttyACM1",
+    "idf.flashType": "UART"
 }

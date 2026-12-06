@@ -7,6 +7,73 @@ const moduleFirmwareEndpoint = "/api/module/firmware.bin";
 
 var moduleObjects = [];
 var dimensions = { width: 0, height: 0 };
+const backspinSettings = new WeakMap();
+const activeIdentifyReleases = new Set();
+
+function releaseIdentifyButtons() {
+    [...activeIdentifyReleases].forEach(release => release());
+}
+
+window.addEventListener("blur", releaseIdentifyButtons);
+window.addEventListener("pagehide", releaseIdentifyButtons);
+document.addEventListener("visibilitychange", () => {
+    if (document.hidden) releaseIdentifyButtons();
+});
+
+function bindIdentifyButton(button, status, moduleIndex) {
+    let pressed = false;
+    let request = Promise.resolve();
+    const setIndicator = indicator => {
+        // Send requests in order; the controller synchronizes properties asynchronously.
+        request = request.then(async () => {
+            const response = await fetch(moduleEndpoint, {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify([{ module: moduleIndex, indicator }]),
+                keepalive: true
+            });
+            if (!response.ok) throw new Error(`HTTP ${response.status}`);
+            status.textContent = "";
+        }).catch(error => {
+            console.error(`Module ${moduleIndex} indicator command failed`, error);
+            status.textContent = `Could not ${indicator ? "enable" : "disable"} indicator: ${error.message}`;
+        });
+    };
+    const release = () => {
+        if (!pressed) return;
+        pressed = false;
+        activeIdentifyReleases.delete(release);
+        button.setAttribute("aria-pressed", "false");
+        setIndicator(false);
+    };
+    const press = () => {
+        if (pressed) return;
+        pressed = true;
+        activeIdentifyReleases.add(release);
+        button.setAttribute("aria-pressed", "true");
+        setIndicator(true);
+    };
+    button.addEventListener("pointerdown", event => {
+        if (!event.isPrimary || event.button !== 0) return;
+        button.setPointerCapture(event.pointerId);
+        press();
+    });
+    button.addEventListener("pointerup", release);
+    button.addEventListener("pointercancel", release);
+    button.addEventListener("lostpointercapture", release);
+    button.addEventListener("blur", release);
+    button.addEventListener("keydown", event => {
+        if (event.key !== " " && event.key !== "Enter") return;
+        event.preventDefault();
+        if (!event.repeat) press();
+    });
+    button.addEventListener("keyup", event => {
+        if (event.key !== " " && event.key !== "Enter") return;
+        event.preventDefault();
+        release();
+    });
+    button.addEventListener("contextmenu", event => event.preventDefault());
+}
 
 async function moduleGetAll() {
     const response = await fetch(moduleEndpoint, {
@@ -44,6 +111,8 @@ function moduleSettingsFromModule(template, module) {
         el.id = el.id.replace("#", i);
     });
     module_settings.children[0].innerText = "Module " + i;
+    bindIdentifyButton(module_settings.querySelector("#module_identify_" + i),
+        module_settings.querySelector("#module_identify_status_" + i), i);
 
     const updateSettingsField = (input, cnt) => {
         const checkbox = getCheckboxFromSetting(input);
@@ -73,6 +142,12 @@ function moduleSettingsFromModule(template, module) {
     let minimum_rotation_element = module_settings.querySelector("#module_minimum_rotation_" + i)
     let color_foreground_element = module_settings.querySelector("#module_color_foreground_" + i)
     let color_background_element = module_settings.querySelector("#module_color_background_" + i)
+    let backspin_checkbox = module_settings.querySelector("#module_backspin_enabled_" + i);
+    let backspin_character = module_settings.querySelector("#module_backspin_character_" + i);
+    let backspin_delay = module_settings.querySelector("#module_backspin_delay_" + i);
+    let backspin_decrement = module_settings.querySelector("#module_backspin_decrement_" + i);
+    let backspin_increment = module_settings.querySelector("#module_backspin_increment_" + i);
+    let backspin_status = module_settings.querySelector("#module_backspin_status_" + i);
 
     info_column_end_element.innerText = module.module_info.column_end ? "True" : "False";
     info_type_element.innerText = module.module_info.type;
@@ -92,6 +167,53 @@ function moduleSettingsFromModule(template, module) {
     minimum_rotation_element.value = module.minimum_rotation;
     color_foreground_element.value = module.color.foreground;
     color_background_element.value = module.color.background;
+
+    if (Array.isArray(module.backspin_delay_ticks) && module.backspin_delay_ticks.length > 0 &&
+        module.backspin_delay_ticks.length === module.character_set.length &&
+        module.backspin_delay_ticks.every(value => Number.isInteger(value) && value >= 0 && value <= 255)) {
+        const delays = module.backspin_delay_ticks.slice();
+        backspinSettings.set(module_settings, delays);
+        module.character_set.forEach((character, index) => {
+            const option = document.createElement("option");
+            option.value = index;
+            option.textContent = `${index}: ${character === " " ? "\u00a0" : character}`;
+            if (character === " ") option.setAttribute("aria-label", `${index}: space`);
+            backspin_character.appendChild(option);
+        });
+        let selectedIndex = 0;
+        backspin_delay.value = delays[selectedIndex];
+        backspin_delay.oninput = () => {
+            backspin_checkbox.checked = true;
+            if (backspin_delay.checkValidity()) {
+                delays[selectedIndex] = backspin_delay.valueAsNumber;
+            }
+        };
+        backspin_character.onchange = () => {
+            if (!backspin_delay.reportValidity()) {
+                backspin_character.value = selectedIndex;
+                return;
+            }
+            selectedIndex = Number(backspin_character.value);
+            backspin_delay.value = delays[selectedIndex];
+        };
+        const adjustAll = delta => {
+            if (!backspin_delay.reportValidity()) return;
+            delays.forEach((value, index) => {
+                delays[index] = Math.max(0, Math.min(50, value + delta));
+            });
+            backspin_delay.value = delays[selectedIndex];
+            backspin_checkbox.checked = true;
+        };
+        backspin_decrement.onclick = () => adjustAll(-1);
+        backspin_increment.onclick = () => adjustAll(1);
+    } else {
+        backspin_checkbox.disabled = true;
+        backspin_character.disabled = true;
+        backspin_delay.disabled = true;
+        backspin_decrement.disabled = true;
+        backspin_increment.disabled = true;
+        backspin_status.textContent = "Backspin delays unavailable or do not match the character set.";
+    }
 
     // Add onchange event listeners
     encoder_offset_element.onchange = () => updateSettingsField(encoder_offset_element);
@@ -156,11 +278,23 @@ function moduleSettingsToModule(i) {
         json.color.foreground = color_foreground_element.value;
         json.color.background = color_background_element.value;
     }
+    let backspin_checkbox = module_settings.querySelector("#module_backspin_enabled_" + i);
+    if (backspin_checkbox.checked) {
+        let backspin_delay = module_settings.querySelector("#module_backspin_delay_" + i);
+        const delays = backspinSettings.get(module_settings);
+        if (!backspin_delay.reportValidity()) return null;
+        if (!delays.every(value => Number.isInteger(value) && value >= 0 && value <= 50)) {
+            alert("Backspin delays must all be integers between 0 and 50.");
+            return null;
+        }
+        json.backspin_delay_ticks = delays.slice();
+    }
 
     return json;
 }
 
 function createModuleTable() {
+    releaseIdentifyButtons();
     let table = document.getElementById("moduleTable");
     let module_settings_template = document.getElementById("module_settings_#")
     module_settings_template.style.display = "none";
@@ -395,6 +529,7 @@ async function writeNewSetting() {
     json = [];
     for (let i = 0; i < moduleObjects.length; i++) {
         json[i] = moduleSettingsToModule(i);
+        if (json[i] === null) return;
     }
     const response = await fetch(moduleEndpoint, {
         method: "POST",
@@ -408,6 +543,13 @@ async function writeNewSettingBulk() {
     json = [];
     for (let i = 0; i < moduleObjects.length; i++) {
         json[i] = moduleSettingsToModule(0);
+        if (json[i] === null) return;
+        if (json[i].backspin_delay_ticks &&
+            (!Array.isArray(moduleObjects[i].backspin_delay_ticks) ||
+             moduleObjects[i].backspin_delay_ticks.length !== json[i].backspin_delay_ticks.length)) {
+            alert(`Module ${i} does not have a matching backspin delay array.`);
+            return;
+        }
         json[i].module = i;
     }
     const response = await fetch(moduleEndpoint, {

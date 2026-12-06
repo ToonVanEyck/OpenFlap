@@ -2,8 +2,8 @@
 
 #define SYMBOL_€ (0x00ac82e2) // € symbol
 
-#define IR_HYSTERESIS (10)
-#define IT_THRESHOLD  (100)
+#define IR_HYSTERESIS (1)
+#define IT_THRESHOLD  (400)
 
 #ifdef SET_DEFAULT_CONFIG
 /* When SET_DEFAULT_CONFIG is not defined, the default configuration will not be included in the final binary. */
@@ -20,6 +20,11 @@ const of_config_t __attribute__((section(".config"))) config = {
             (uint32_t)'1', (uint32_t)'2', (uint32_t)'3', (uint32_t)'4', (uint32_t)'5', (uint32_t)'6', (uint32_t)'7',
             (uint32_t)'8', (uint32_t)'9', SYMBOL_€,      (uint32_t)'$', (uint32_t)'!', (uint32_t)'?', (uint32_t)'.',
             (uint32_t)',', (uint32_t)':', (uint32_t)'/', (uint32_t)'@', (uint32_t)'#', (uint32_t)'&',
+        },
+    .backspin_delay_ticks =
+        {
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
+            0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0, 0,
         },
     .minimum_rotation = 1,
     .color            = {0xFFFFFF, 0x000000}, // White on black

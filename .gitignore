@@ -1,5 +1,3 @@
-/.vscode
-!/.devcontainer/*/.vscode/*
 build
 software/controller/managed_components/*
 __pycache__
@@ -49,6 +47,5 @@ fabrication-toolkit-options.json
 ##############################################
 ##                 ESP IDF                  ##
 ##############################################
-__pycache__
 networking_default_config.h
 software/module/rtt-scope-config.json

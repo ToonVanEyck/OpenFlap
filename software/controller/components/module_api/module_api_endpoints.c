@@ -56,6 +56,7 @@ esp_err_t module_api_get_handler(httpd_req_t *req)
             cJSON *property_json = cJSON_CreateObject();
             if (!mdl_prop_list[prop_id].handler.get_alt(module, i, &property_json)) {
                 ESP_LOGE(TAG, "Property \"%s\" is invalid.", property_name);
+                cJSON_Delete(property_json);
                 continue;
             }
 

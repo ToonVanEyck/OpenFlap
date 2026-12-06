@@ -15,8 +15,10 @@
 #define OF_MDL_PROP_MOTION           (mdl_prop_id_t)(8)
 #define OF_MDL_PROP_MINIMUM_ROTATION (mdl_prop_id_t)(9)
 #define OF_MDL_PROP_IR_THRESHOLD     (mdl_prop_id_t)(10)
+#define OF_MDL_PROP_BACKSPIN_DELAY   (mdl_prop_id_t)(11)
+#define OF_MDL_PROP_INDICATOR        (mdl_prop_id_t)(12)
 
-#define OF_MDL_PROP_CNT (11) /** Total number of properties. */
+#define OF_MDL_PROP_CNT (13) /** Total number of properties. */
 
 #define OF_FIRMWARE_UPDATE_PAGE_SIZE 128 /**< Size of a firmware update page in bytes. */
 

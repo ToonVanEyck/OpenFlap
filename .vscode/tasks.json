@@ -1,0 +1,46 @@
+{
+    "version": "2.0.0",
+    "tasks": [
+        {
+            "label": "Controller: Build",
+            "type": "shell",
+            "command": "idf.py -C software/controller -B build/controller build",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Controller: Flash and Monitor",
+            "type": "shell",
+            "command": "idf.py -C software/controller -B build/controller flash monitor",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Puya: Build",
+            "type": "shell",
+            "command": "cmake --toolchain \"${workspaceFolder}/software/module/puya_toolchain.cmake\" -S software/module -B build/module && cmake --build build/module",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Puya: Flash",
+            "type": "shell",
+            "command": "cmake --build build/module --target flash_target",
+            "dependsOn": "Puya: Build",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        },
+        {
+            "label": "Puya: Host Tests",
+            "type": "shell",
+            "command": "cmake --toolchain \"${workspaceFolder}/software/module/linux_toolchain.cmake\" -S software/module -B build/module-tests && cmake --build build/module-tests && ctest --test-dir build/module-tests --output-on-failure --no-tests=error",
+            "problemMatcher": [
+                "$gcc"
+            ]
+        }
+    ]
+}

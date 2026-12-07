@@ -1,0 +1,27 @@
+{
+    "version": "0.2.0",
+    "configurations": [
+        {
+            "name": "Controller: ESP-IDF Debug",
+            "type": "espidf",
+            "request": "launch"
+        },
+        {
+            "name": "Puya: Debug",
+            "type": "cortex-debug",
+            "request": "launch",
+            "cwd": "${workspaceFolder}/software/module",
+            "executable": "${workspaceFolder}/build/module/app/OpenFlap_Module_App.elf",
+            "loadFiles": [
+                "${workspaceFolder}/build/module/bin/OpenFlap_Module_BtlAppCfg.hex"
+            ],
+            "servertype": "pyocd",
+            "targetId": "PY32F003x8",
+            "cmsisPack": "${workspaceFolder}/software/module/Puya.PY32F0xx_DFP.1.1.7.pack",
+            "svdFile": "${workspaceFolder}/software/module/py32f003xx.svd",
+            "gdbPath": "/usr/local/bin/arm-none-eabi-gdb",
+            "preLaunchTask": "Puya: Build",
+            "runToEntryPoint": "main"
+        }
+    ]
+}

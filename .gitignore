@@ -2,6 +2,7 @@ build
 software/controller/managed_components/*
 __pycache__
 NOTES.md
+PROJECT_REVIEW.md
 ##############################################
 ##                Kicad files              ##
 ##############################################

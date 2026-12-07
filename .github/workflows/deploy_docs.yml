@@ -45,8 +45,9 @@ jobs:
           fetch-tags: true
 
       - name: Build Docs
+        shell: bash
         run: |
-          . /opt/esp/entrypoint.sh
+          source /usr/local/share/openflap/environment.sh
           sed -i 's|.*https://toonvaneyck.github.io/OpenFlap/.*||g' README.md
           mkdocs build --site-dir build/docs
 

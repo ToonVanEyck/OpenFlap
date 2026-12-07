@@ -7,11 +7,11 @@ case "$mode" in
     *) echo "Usage: bash $0 [--smoke|--ci]" >&2; exit 2 ;;
 esac
 root=$(git -C "$(dirname "$0")" rev-parse --show-toplevel)
-image=openflap-combined:local
+image=openflap-dev:local
 results="${root}/build/devcontainer-validation"
 docker build --progress=plain \
     --build-arg "USER_UID=$(id -u)" --build-arg "USER_GID=$(id -g)" \
-    -t "$image" "${root}/.devcontainer/combined"
+    -t "$image" "${root}/.devcontainer/openflap-dev"
 mkdir -p "$results"
 docker run --rm --init --shm-size=1g \
     --mount "type=bind,source=${root},target=/source,readonly" \

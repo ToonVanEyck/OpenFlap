@@ -39,8 +39,8 @@ git submodule update --init --recursive
 check_workspace() {
     mkdir -p .vscode || return
     printf '{"editor.tabSize": 4, "idf.currentSetup": "/stale", "idf.pythonBinPath": "/stale"}\n' > .vscode/settings.json
-    bash .devcontainer/combined/configure-workspace.sh || return
-    bash .devcontainer/combined/configure-workspace.sh || return
+    bash .devcontainer/openflap-dev/configure-workspace.sh || return
+    bash .devcontainer/openflap-dev/configure-workspace.sh || return
     jq -e --arg idf "$IDF_PATH" \
         '.["idf.currentSetup"] == $idf and .["editor.tabSize"] == 4 and (has("idf.pythonBinPath") | not)' \
         .vscode/settings.json || return
@@ -83,4 +83,17 @@ run_check puya-tests-configure cmake --toolchain "$PWD/software/module/linux_too
     -S software/module -B build/module-tests
 run_check puya-tests-build cmake --build build/module-tests
 run_check puya-tests ctest --test-dir build/module-tests --output-on-failure --no-tests=error
+
+mkdir -p /results/artifacts/{hardware,mechanical,flaps/pcb,flaps/3d}
+for directory in hardware mechanical; do
+    if [[ -d "build/${directory}" ]]; then
+        cp -a "build/${directory}/." "/results/artifacts/${directory}/"
+    fi
+done
+for directory in pcb 3d; do
+    if [[ -d "build/flaps/${directory}" ]]; then
+        cp -a "build/flaps/${directory}/." "/results/artifacts/flaps/${directory}/"
+    fi
+done
+
 exit "$status"

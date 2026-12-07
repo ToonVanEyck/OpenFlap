@@ -34,7 +34,7 @@ ENV HOME=/home/openflap \
     LANG=C.UTF-8 \
     LC_ALL=C.UTF-8 \
     QT_QPA_PLATFORM=offscreen \
-    OPENFLAP_DEVCONTAINER=combined
+    OPENFLAP_DEVCONTAINER=openflap-dev
 
 # Keep CAD automation separate from both Debian's KiCad Python and IDF's venv.
 RUN python3 -m venv --system-site-packages /opt/openflap-tools && \

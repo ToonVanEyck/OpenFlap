@@ -19,8 +19,8 @@ jq --arg idf "$(jq -er '.idfInstalled[0].path' /home/openflap/.espressif/tools/e
 mv "$settings" .vscode/settings.json
 for config in tasks.json launch.json; do
     if [[ ! -e ".vscode/${config}" ]]; then
-        cp ".devcontainer/combined/${config}" ".vscode/${config}"
+        cp ".devcontainer/openflap-dev/${config}" ".vscode/${config}"
     else
-        echo "Keeping existing .vscode/${config}; combined templates are in .devcontainer/combined/."
+        echo "Keeping existing .vscode/${config}; templates are in .devcontainer/openflap-dev/."
     fi
 done

@@ -1,0 +1,50 @@
+name: OpenFlap Dev Container Validation
+on:
+  pull_request:
+    branches:
+      - master
+    paths:
+      - hardware/**
+      - mechanical/**
+      - software/**
+      - ci-script-formatting.sh
+      - .devcontainer/openflap-dev/**
+      - .github/workflows/**
+      - .gitmodules
+  workflow_dispatch:
+
+jobs:
+  validate:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout (GitHub)
+        uses: actions/checkout@v4
+        with:
+          lfs: 'true'
+          fetch-depth: 0 # fetch all history for tags
+          fetch-tags: true
+      - name: Build OpenFlap Dev container and run validation
+        run: bash .devcontainer/openflap-dev/validate.sh --ci
+      - name: Upload hardware artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: hardware
+          path: build/devcontainer-validation/artifacts/hardware/
+          if-no-files-found: ignore
+      - name: Upload mechanical artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: mechanical
+          path: build/devcontainer-validation/artifacts/mechanical/
+          if-no-files-found: ignore
+      - name: Upload flap artifacts
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: flaps
+          path: |
+            build/devcontainer-validation/artifacts/flaps/pcb/
+            build/devcontainer-validation/artifacts/flaps/3d/
+          if-no-files-found: ignore

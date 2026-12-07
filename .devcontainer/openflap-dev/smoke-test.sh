@@ -37,4 +37,4 @@ chromedriver --version
 python3 -c 'import selenium, requests_toolbelt, tqdm, tabulate'
 mkdocs --version
 /opt/FreeCAD/usr/bin/python -c 'import sys; sys.path.append("/opt/FreeCAD/usr/lib"); import FreeCAD, MeshPart, colorama, lxml; print("FreeCAD", FreeCAD.Version())'
-echo "Combined devcontainer smoke checks passed."
+echo "OpenFlap Dev container smoke checks passed."

@@ -2,20 +2,14 @@
 
 Install the devcontainer CLI from [here](https://github.com/devcontainers/cli).
 
-From the top-level directory, run this to build/run the image:
+From the top-level directory, run this to build/start the OpenFlap Dev container:
 
 ```shell
-devcontainer up --workspace-folder . --config .devcontainer/<container dir>/devcontainer.json
+devcontainer up --workspace-folder . --config .devcontainer/openflap-dev/devcontainer.json
 ```
 
-For example, to start the ecad-mcad container:
+To open a shell in the running container, you can run:
 
 ```shell
-devcontainer up --workspace-folder . --config .devcontainer/ecad-mcad/devcontainer.json
-```
-
-To jump into the container, you can run:
-
-```shell
-docker exec -it openflap_ecad_mcad /bin/bash
+devcontainer exec --workspace-folder . bash
 ```

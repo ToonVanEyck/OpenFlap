@@ -25,15 +25,16 @@ jobs:
   update_container:
     uses: ./.github/workflows/update_container.yml
     with:
-      container: esp-idf
+      container: openflap-dev
       tag: latest
+      force: ${{ github.event_name == 'workflow_dispatch' }}
 
   deploy_docs:
     if: ${{ success() || cancelled() }}
     needs: update_container
     runs-on: ubuntu-latest
     container:
-      image: ghcr.io/toonvaneyck/esp-idf:latest
+      image: ghcr.io/toonvaneyck/openflap-dev:latest
       options: --user openflap_ci
     steps:
       - name: Checkout (GitHub)

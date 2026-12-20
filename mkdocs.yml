@@ -22,8 +22,12 @@ theme:
 docs_dir: .
 
 exclude_docs: |
+    build/
+    **/build/
     mechanical/
     docs/README_old.md
+    software/controller/managed_components/
+    software/module/lib/puya_libs/
 
 plugins:
   - search
@@ -48,4 +52,4 @@ nav:
       - Controller Firmware: software/controller/README.md
   - Build Your Own:
       - Flap Generator: hardware/module/flaps/README.md
-  - License: LICENSE.md
+  - License: LICENCE.md

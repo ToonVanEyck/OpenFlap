@@ -75,15 +75,14 @@ run_check formatting bash -e -o pipefail ./ci-script-formatting.sh --dry-run
 run_check freecad check_freecad
 run_check kibot bash ./hardware/ci-script-kibot.sh --dry-run
 run_check flaps check_flaps
+run_check docs mkdocs build --strict --site-dir build/docs-validation
 run_check esp-idf bash ./software/controller/ci-script-esp.sh --build-only
 run_check madelink-tests-configure cmake -S software/common/madelink -B build/madelink-tests
 run_check madelink-tests-build cmake --build build/madelink-tests
 run_check madelink-tests ctest --test-dir build/madelink-tests --output-on-failure --no-tests=error
-run_check puya-configure cmake --toolchain "$PWD/software/module/puya_toolchain.cmake" \
-    -S software/module -B build/module
+run_check puya-configure cmake --toolchain "$PWD/software/module/puya_toolchain.cmake" -S software/module -B build/module
 run_check puya-build cmake --build build/module
-run_check puya-tests-configure cmake --toolchain "$PWD/software/module/linux_toolchain.cmake" \
-    -S software/module -B build/module-tests
+run_check puya-tests-configure cmake --toolchain "$PWD/software/module/linux_toolchain.cmake" -S software/module -B build/module-tests
 run_check puya-tests-build cmake --build build/module-tests
 run_check puya-tests ctest --test-dir build/module-tests --output-on-failure --no-tests=error
 

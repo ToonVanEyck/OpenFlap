@@ -1,34 +1,56 @@
-# Puya Playground
+# OpenFlap module firmware
 
-This is a VS-Code devcontainer based development environment for the Puya PY32 family of ARM Cortex M0 microcontrollers. It's based on [IOsetting's work](https://github.com/IOsetting/py32f0-template) but it has been wrapped in a devcontainer and I changed the build system to CMake.
+Firmware for the OpenFlap module, targeting the Puya PY32F003 microcontroller.
 
-I have tested this setup with [this devkit from aliexpress](https://nl.aliexpress.com/item/1005004959178538.html).
+Run all commands below from the repository root.
 
-## Getting Started
+## Prerequisites
 
-Connect the devkit as shown in the image below.
+Use the OpenFlap development container, which provides the Arm toolchain, CMake, and pyOCD. Connect the module through a debug probe and verify that pyOCD detects it:
 
-![devkit](./docs/puya_devkit.jpg)
-
-Start the development container
-
-In the development container verify that the debug probe is connected:
-```
-vscode ➜ /workspace/build $ pyocd list
-  #   Probe/Board             Unique ID                                          Target         
-------------------------------------------------------------------------------------------------
-  0   ARM DAPLink CMSIS-DAP   070000003233d72f083932363836374da5a5a5a597969908   ✖︎ stm32f103rb  
-      NUCLEO-F103RB
+```bash
+pyocd list
 ```
 
-## Building
-```
-mkdir build
-cd build
-cmake -DCMAKE_TOOLCHAIN_FILE=puya_toolchain.cmake ..
-make
-make flash
+## Build
+
+Configure and build the bootloader, application, and configuration:
+
+```bash
+cmake --toolchain "$PWD/software/module/puya_toolchain.cmake" -S software/module -B build/module
+cmake --build build/module
 ```
 
-## Debugging
-A `launch.json` file is configured to use the debug capabilities of VS-Code 
+The build output is written to `build/module/`.
+
+## Flash
+
+Erase the device and flash the complete bootloader, application, and configuration image:
+
+```bash
+cmake --build build/module --target flash_target
+```
+
+To update only the application without erasing the bootloader and configuration:
+
+```bash
+cmake --build build/module --target flash_app
+```
+
+## RTT logging
+
+Attach pyOCD's RTT listener to the running firmware:
+
+```bash
+cmake --build build/module --target rtt
+```
+
+## Host tests
+
+Build and run the module's host-side unit tests:
+
+```bash
+cmake --toolchain "$PWD/software/module/linux_toolchain.cmake" -S software/module -B build/module-tests
+cmake --build build/module-tests
+ctest --test-dir build/module-tests --output-on-failure --no-tests=error
+```

@@ -5,5 +5,6 @@
         "IDF_TARGET": "esp32s3"
     },
     "idf.port": "/dev/ttyACM1",
-    "idf.flashType": "UART"
+    "idf.flashType": "UART",
+    "idf.buildPath": "${workspaceFolder}/../../build/controller"
 }

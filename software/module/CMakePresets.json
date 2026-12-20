@@ -1,0 +1,79 @@
+{
+    "version": 4,
+    "cmakeMinimumRequired": {
+        "major": 3,
+        "minor": 23,
+        "patch": 0
+    },
+    "configurePresets": [
+        {
+            "name": "base",
+            "hidden": true,
+            "generator": "Unix Makefiles",
+            "cacheVariables": {
+                "CMAKE_BUILD_TYPE": "Debug",
+                "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+            },
+            "warnings": {
+                "dev": false
+            }
+        },
+        {
+            "name": "puya",
+            "displayName": "Puya PY32F003 firmware",
+            "inherits": "base",
+            "toolchainFile": "${sourceDir}/puya_toolchain.cmake",
+            "binaryDir": "${sourceDir}/../../build/module"
+        },
+        {
+            "name": "host-tests",
+            "displayName": "Host unit tests (Linux)",
+            "inherits": "base",
+            "toolchainFile": "${sourceDir}/linux_toolchain.cmake",
+            "binaryDir": "${sourceDir}/../../build/module-tests"
+        }
+    ],
+    "buildPresets": [
+        {
+            "name": "puya",
+            "displayName": "Build firmware",
+            "configurePreset": "puya"
+        },
+        {
+            "name": "puya-flash",
+            "displayName": "Flash Btl + App + Cfg",
+            "configurePreset": "puya",
+            "targets": ["flash_target"]
+        },
+        {
+            "name": "puya-flash-app",
+            "displayName": "Flash App",
+            "configurePreset": "puya",
+            "targets": ["flash_app"]
+        },
+        {
+            "name": "host-tests",
+            "displayName": "Build host tests",
+            "configurePreset": "host-tests"
+        },
+        {
+            "name": "host-coverage",
+            "displayName": "Host test coverage",
+            "configurePreset": "host-tests",
+            "targets": ["coverage"]
+        }
+    ],
+    "testPresets": [
+        {
+            "name": "host-tests",
+            "displayName": "Host unit tests",
+            "configurePreset": "host-tests",
+            "output": {
+                "outputOnFailure": true
+            },
+            "execution": {
+                "noTestsAction": "error"
+            }
+        }
+    ]
+}

@@ -1,17 +1,21 @@
 {
     "folders": [
-		{
-			"path": "."
-		},
-		{
-			"path": "software/controller"
-		},
-		{
-			"path": "software/module"
-		},
-		{
-			"path": "software/common"
-		}
-	],
-    "settings": {}
+        {
+            "path": "software/controller"
+        },
+        {
+            "path": "software/module"
+        },
+        {
+            "path": "software/common/madelink"
+        },
+        {
+            "path": "."
+        }
+    ],
+    "settings": {
+        "files.associations": {
+            "*.h": "c"
+        }
+    }
 }

@@ -50,5 +50,8 @@
     "editor.formatOnSave": true,
     "C_Cpp.clang_format_path": "/opt/openflap-tools/bin/clang-format",
     "C_Cpp.formatting": "clangFormat",
-    "idf.enableStatusBar": false
+    "idf.enableStatusBar": false,
+    "cmake.useCMakePresets": "always",
+    "cmake.configureOnOpen": false,
+    "cmake.options.statusBarVisibility": "visible"
 }

@@ -120,7 +120,10 @@ esp_err_t chain_comm_destroy(of_mdl_master_ctx_t *ctx);
  * \param[in] ctx The chain communication context.
  * \param[in] timeout_ms The timeout in milliseconds to wait for synchronization. (0 for no wait)
  *
- * \retval ESP_OK The model is synchronized.
+ * Writes and broadcasts with no modules are considered complete without sending.
+ *
+ * \retval ESP_OK The model is synchronized, or synchronization was requested without waiting.
+ * \retval ESP_FAIL Synchronization failed.
  * \retval ESP_ERR_TIMEOUT The model could not be synchronized within the timeout.
  */
 esp_err_t of_mdl_master_synchronize(of_mdl_master_ctx_t *ctx, uint32_t timeout_ms);

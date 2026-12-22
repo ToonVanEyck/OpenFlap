@@ -67,6 +67,10 @@ uint16_t display_size_get(of_display_t *display);
  *
  * \param[in] display The display to synchronize.
  * \param[in] timeout_ms The timeout in milliseconds to wait for synchronization. (0 for no wait)
+ *
+ * \retval ESP_OK The display is synchronized, or synchronization was requested without waiting.
+ * \retval ESP_FAIL Synchronization failed.
+ * \retval ESP_ERR_TIMEOUT Synchronization did not complete within the timeout.
  */
 esp_err_t of_display_synchronize(of_display_t *display, uint32_t timeout_ms);
 

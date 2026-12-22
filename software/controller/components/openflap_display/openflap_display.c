@@ -249,6 +249,9 @@ static mdl_action_t of_display_prop_sync_required(void *model_userdata, mdl_prop
         return MDL_ACTION_READ;
     } else if (display->sync_prop_write_required & (1 << property_id)) {
         module_t *module_0 = display_module_get(display, 0);
+        if (module_0 == NULL) {
+            return MDL_ACTION_WRITE;
+        }
         bool can_broadcast = module_property_is_desynchronized(module_0, property_id);
         can_broadcast &= mdl_prop_list[property_id].handler.compare != NULL;
         for (int16_t i = 1; can_broadcast && i < display_size_get(display); i++) {

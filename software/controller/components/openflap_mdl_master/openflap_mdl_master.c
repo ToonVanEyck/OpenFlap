@@ -19,6 +19,8 @@
 #define OF_MDL_MASTER_MODEL_EVENT_DESYNCHRONIZED (1u << 0)
 /** Indicates that the model and actual modules are back in sync. */
 #define OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED (1u << 1)
+/** Indicates that synchronization failed. */
+#define OF_MDL_MASTER_MODEL_EVENT_SYNC_FAILED (1u << 2)
 
 //======================================================================================================================
 //                                                   FUNCTION PROTOTYPES
@@ -42,6 +44,10 @@ esp_err_t of_mdl_master_init(of_mdl_master_ctx_t *ctx, void *model_userdata, of_
                         "node_exists_and_must_be_written callback is NULL");
     ESP_RETURN_ON_FALSE(of_master_cb_cfg->node_error_set != NULL, ESP_ERR_INVALID_ARG, TAG,
                         "node_error_set callback is NULL");
+    ESP_RETURN_ON_FALSE(of_master_cb_cfg->model_sync_required != NULL, ESP_ERR_INVALID_ARG, TAG,
+                        "model_sync_required callback is NULL");
+    ESP_RETURN_ON_FALSE(of_master_cb_cfg->model_sync_done != NULL, ESP_ERR_INVALID_ARG, TAG,
+                        "model_sync_done callback is NULL");
     ESP_RETURN_ON_FALSE(node_cnt_ref != NULL, ESP_ERR_INVALID_ARG, TAG, "Node count reference is NULL");
 
     ctx->model_userdata      = model_userdata;
@@ -97,18 +103,20 @@ esp_err_t chain_comm_destroy(of_mdl_master_ctx_t *ctx)
 esp_err_t of_mdl_master_synchronize(of_mdl_master_ctx_t *ctx, uint32_t timeout_ms)
 {
 
-    xEventGroupClearBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED);
+    xEventGroupClearBits(ctx->event_handle,
+                         OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED | OF_MDL_MASTER_MODEL_EVENT_SYNC_FAILED);
     xEventGroupSetBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_DESYNCHRONIZED);
-    EventBits_t bits = xEventGroupWaitBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED, pdTRUE, pdFALSE,
-                                           pdMS_TO_TICKS(timeout_ms));
-
-    if (bits & OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED || timeout_ms == 0) {
+    if (timeout_ms == 0) {
         return ESP_OK;
-    } else {
-        return ESP_ERR_TIMEOUT;
     }
 
-    return ESP_OK;
+    EventBits_t bits = xEventGroupWaitBits(
+        ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED | OF_MDL_MASTER_MODEL_EVENT_SYNC_FAILED, pdTRUE,
+        pdFALSE, pdMS_TO_TICKS(timeout_ms));
+    if (bits & OF_MDL_MASTER_MODEL_EVENT_SYNC_FAILED) {
+        return ESP_FAIL;
+    }
+    return (bits & OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED) ? ESP_OK : ESP_ERR_TIMEOUT;
 }
 
 //======================================================================================================================
@@ -149,24 +157,40 @@ static void of_mdl_master_task(void *arg)
         }
 
         /* Synchronize the model. */
+        bool synchronized = true;
         for (mdl_prop_id_t prop_id = 0; prop_id < OF_MDL_PROP_CNT; prop_id++) {
             mdl_action_t required_action = ctx->model_sync_required(ctx->model_userdata, prop_id);
+            mdl_master_err_t err;
 
             if (required_action == MDL_ACTION_READ) {
                 ESP_LOGI(TAG, "Model requires READ of property %s", of_mdl_prop_name_by_id(prop_id));
-                mdl_master_queue_prop_read(&ctx->mdl_master, prop_id);
+                err = mdl_master_queue_prop_read(&ctx->mdl_master, prop_id);
             } else if (required_action == MDL_ACTION_WRITE || required_action == MDL_ACTION_BROADCAST) {
-                bool broadcast = (required_action == MDL_ACTION_BROADCAST);
+                bool broadcast    = (required_action == MDL_ACTION_BROADCAST);
+                uint16_t node_cnt = *ctx->node_cnt_ref;
+                if (node_cnt == 0) {
+                    ESP_LOGI(TAG, "No modules to write property %s", of_mdl_prop_name_by_id(prop_id));
+                    ctx->model_sync_done(ctx->model_userdata, prop_id);
+                    continue;
+                }
                 ESP_LOGI(TAG, "Model requires %s of property %s", broadcast ? "BROADCAST" : "WRITE",
                          of_mdl_prop_name_by_id(prop_id));
-                mdl_master_queue_prop_write(&ctx->mdl_master, prop_id, *ctx->node_cnt_ref, broadcast);
+                err = mdl_master_queue_prop_write(&ctx->mdl_master, prop_id, node_cnt, broadcast);
             } else {
                 continue;
             }
 
-            mdl_master_err_t err = MDL_MASTER_ERR_FAIL;
-            uint8_t attempt_cnt  = 1;
-            uint32_t delay_ms    = 0;
+            if (err != MDL_MASTER_OK) {
+                ESP_LOGE(TAG, "Failed to queue property %s: %d", of_mdl_prop_name_by_id(prop_id), err);
+                if (err == MDL_MASTER_ERR_QUEUE_FULL && mdl_master_queue_cancel(&ctx->mdl_master) != MDL_MASTER_OK) {
+                    ESP_LOGE(TAG, "Failed to cancel the pending action");
+                }
+                synchronized = false;
+                break;
+            }
+
+            uint8_t attempt_cnt = 1;
+            uint32_t delay_ms   = 0;
             do {
                 ESP_LOGI(TAG, "Attempt %d for property %s", attempt_cnt, of_mdl_prop_name_by_id(prop_id));
                 err = mdl_master_communication_handler(&ctx->mdl_master, &delay_ms);
@@ -179,13 +203,20 @@ static void of_mdl_master_task(void *arg)
             } else {
                 ESP_LOGE(TAG, "Failed to synchronize property %s after %d attempts", of_mdl_prop_name_by_id(prop_id),
                          attempt_cnt - 1);
+                if (mdl_master_queue_cancel(&ctx->mdl_master) != MDL_MASTER_OK) {
+                    ESP_LOGE(TAG, "Failed to cancel the pending action");
+                }
+                synchronized = false;
                 break;
             }
         }
 
-        ESP_LOGI(TAG, "Chain Comm Master Synchronization Completed!");
-        /* Indicate synchronization is done. */
-        xEventGroupSetBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED);
+        if (synchronized) {
+            ESP_LOGI(TAG, "Chain Comm Master Synchronization Completed!");
+            xEventGroupSetBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNCHRONIZED);
+        } else {
+            xEventGroupSetBits(ctx->event_handle, OF_MDL_MASTER_MODEL_EVENT_SYNC_FAILED);
+        }
     }
 }
 

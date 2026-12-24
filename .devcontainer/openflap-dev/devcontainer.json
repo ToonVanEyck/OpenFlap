@@ -2,7 +2,8 @@
     "name": "OpenFlap Dev",
     "build": {
         "dockerfile": "Dockerfile",
-        "context": "."
+        "context": ".",
+        "options": ["--network=host"]
     },
     "remoteUser": "openflap",
     "containerUser": "openflap",
@@ -34,6 +35,7 @@
     },
     "runArgs": [
         "--privileged",
+        "--network=host",
         "--hostname=openflap",
         "--shm-size=1g"
     ],
@@ -41,7 +43,7 @@
         "source=${localEnv:HOME}/.bashrc,target=/home/openflap/.bashrc,type=bind,consistency=cached",
         "source=/dev,target=/dev,type=bind,consistency=cached",
         "source=/run/udev,target=/run/udev,type=bind,consistency=cached",
-        "source=/etc/udev/rules.d,target=/etc/udev/rules.d,type=bind,consistency=cached",
+        "source=/etc/udev/rules.d,target=/run/host-udev-rules,type=bind,consistency=cached",
     ],
     "postCreateCommand": "bash .devcontainer/openflap-dev/configure-workspace.sh",
     "postStartCommand": "bash /usr/local/share/openflap/smoke-test.sh"

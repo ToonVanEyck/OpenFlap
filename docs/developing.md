@@ -33,6 +33,17 @@ Gerbolyze uses native `usvg` and `svg-flatten` backends. The latter is pinned to
 The container initializes its own Bash configuration rather than binding the
 host's configuration. USB devices are exposed for flashing/debugging; the
 headless validator does not need privileged mode or attached hardware.
+VS Code builds the container with host networking to avoid Docker bridge
+download timeouts. The running container also uses host networking and runs an
+mDNS resolver (Avahi), so `openflap.local` resolves from inside it. On Windows/WSL2, multicast only
+reaches WSL when mirrored networking is enabled in `%UserProfile%\.wslconfig`
+(run `wsl --shutdown` afterwards):
+
+```ini
+[wsl2]
+networkingMode=mirrored
+```
+
 The browser-based flap CI waits for the default project and the completed ZIP
 download, then verifies the archive contains the expected SVG files.
 

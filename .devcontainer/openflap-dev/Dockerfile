@@ -12,7 +12,7 @@ ARG EIM_SHA256=f12e049b3d6620ca4e6d7299be0f469bd351353e854140d8fabfa8ad3264e471
 
 RUN test "$(dpkg --print-architecture)" = amd64 && \
     apt-get update && apt-get install -y --no-install-recommends \
-        bash-completion bison build-essential ca-certificates ccache chromium \
+        avahi-daemon libnss-mdns bash-completion bison build-essential ca-certificates ccache chromium \
         chromium-driver cmake curl dfu-util figlet flex gdb-multiarch git git-lfs \
         gperf jq lcov less libbsd-dev libdbus-1-dev libffi-dev libfuse2 \
         libglib2.0-0 libnuma1 libpixman-1-0 libsdl2-dev libslirp0 libssl-dev \
@@ -20,6 +20,13 @@ RUN test "$(dpkg --print-architecture)" = amd64 && \
         pkg-config python3-dev python3-pip python3-venv ruby-full srecord sudo \
         udev unzip wget xxd xz-utils && \
     rm -rf /var/lib/apt/lists/*
+
+# Resolve *.local (e.g. openflap.local) via mDNS. Avahi only browses/resolves:
+# publishing is disabled so the container never claims the "openflap" name.
+RUN sed -i -e 's/^#\?enable-dbus=.*/enable-dbus=no/' \
+        -e 's/^#\?disable-publishing=.*/disable-publishing=yes/' \
+        /etc/avahi/avahi-daemon.conf && \
+    grep -q '^hosts:.*mdns4_minimal' /etc/nsswitch.conf
 
 RUN groupadd --gid "${USER_GID}" openflap && \
     useradd --uid "${USER_UID}" --gid "${USER_GID}" -m -s /bin/bash \

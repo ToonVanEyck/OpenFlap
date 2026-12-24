@@ -1,7 +1,7 @@
 {
-    "idf.currentSetup": "/home/openflap/.espressif/v5.3.1/esp-idf",
-    "editor.formatOnSave": true,
-    "C_Cpp.clang_format_path": "/opt/openflap-tools/bin/clang-format",
-    "C_Cpp.clang_format_style": "file",
-    "C_Cpp.formatting": "clangFormat"
+  "idf.currentSetup": "/home/openflap/.espressif/v5.3.1/esp-idf",
+  "editor.formatOnSave": true,
+  "C_Cpp.clang_format_path": "/opt/openflap-tools/bin/clang-format",
+  "C_Cpp.clang_format_style": "file",
+  "C_Cpp.formatting": "clangFormat"
 }

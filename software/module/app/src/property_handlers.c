@@ -12,9 +12,16 @@ extern uint32_t checksum;
 
 bool property_firmware_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
 {
-    uint32_t addr_base   = (uint32_t)(APP_START_PTR + (NEW_APP * APP_SIZE / 4));
-    uint32_t addr_offset = ((uint32_t)buf[0] << 8 | (uint32_t)buf[1]) * FLASH_PAGE_SIZE;
-    uint32_t addr        = addr_base + addr_offset;
+    if (*size != FLASH_PAGE_SIZE + 2) {
+        return false;
+    }
+
+    uint32_t page = (uint32_t)buf[0] << 8 | (uint32_t)buf[1];
+    if (page >= APP_SIZE / FLASH_PAGE_SIZE) {
+        return false;
+    }
+
+    uint32_t addr = (uint32_t)APP_N_START_PTR(NEW_APP) + page * FLASH_PAGE_SIZE;
     flash_write(addr, (buf + 2), FLASH_PAGE_SIZE);
     return true;
 }
@@ -65,12 +72,12 @@ bool property_module_info_get(void *userdata, uint16_t node_idx, uint8_t *buf, s
 
 bool property_character_set_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
 {
-    if ((*size) * 4 != SYMBOL_CNT) {
+    if (*size != sizeof(of_ctx->of_config.symbol_set)) {
         return false;
     }
 
-    if (memcmp(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT)) {
-        memcpy(of_ctx->of_config.symbol_set, buf + 2, 4 * SYMBOL_CNT);
+    if (memcmp(of_ctx->of_config.symbol_set, buf, *size)) {
+        memcpy(of_ctx->of_config.symbol_set, buf, *size);
         of_ctx->store_config = true;
     }
 
@@ -85,6 +92,10 @@ bool property_character_set_get(void *userdata, uint16_t node_idx, uint8_t *buf,
 
 bool property_offset_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
 {
+    if (*size != 1 || buf[0] >= ENCODER_PULSES_PER_REVOLUTION) {
+        return false;
+    }
+
     if (of_ctx->of_config.encoder_offset == buf[0]) {
         return true; /* Already Set. */
     }
@@ -128,10 +139,11 @@ bool property_character_get(void *userdata, uint16_t node_idx, uint8_t *buf, siz
 
 bool minimum_rotation_property_set(void *userdata, uint16_t node_idx, uint8_t *buf, size_t *size)
 {
-    if (of_ctx->of_config.minimum_rotation == buf[0]) {
+    uint8_t minimum_rotation = (buf[0] < SYMBOL_CNT ? buf[0] : SYMBOL_CNT - 1);
+    if (of_ctx->of_config.minimum_rotation == minimum_rotation) {
         return true; /* Already Set. */
     }
-    of_ctx->of_config.minimum_rotation = (buf[0] < SYMBOL_CNT ? buf[0] : SYMBOL_CNT);
+    of_ctx->of_config.minimum_rotation = minimum_rotation;
     of_ctx->store_config               = true;
     return true;
 }

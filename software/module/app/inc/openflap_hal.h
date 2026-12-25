@@ -168,3 +168,13 @@ void of_hal_config_load(of_config_t *config);
  * @param[in] idle true to set the timer to idle mode, false to set it to normal mode.
  */
 void of_hal_ir_timer_idle_set(bool idle);
+
+/**
+ * @brief Feeds the independent watchdog to prevent a system reset.
+ */
+void of_hal_watchdog_feed(void);
+
+/**
+ * @brief Stop the motor immediately and wait for watchdog reset.
+ */
+void of_hal_fault_stop(void) __attribute__((noreturn));

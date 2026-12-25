@@ -5,6 +5,7 @@
 
 #include "openflap_hal.h"
 #include "flash.h"
+#include "py32f0xx_ll_iwdg.h"
 #include "rbuff.h"
 #include "uart_driver.h"
 
@@ -31,10 +32,10 @@ extern uint32_t __FLASH_NVS_START__;
 //                                                   GLOBAL VARIABLES
 //======================================================================================================================
 
-uint32_t systick_1ms_cnt       = 0;    /**< Counter for SysTick events. */
-uint32_t pwm_timer_tick_cnt    = 0;    /**< Counter for TIM3 update events. */
-uint32_t sens_timer_tick_cnt   = 0;    /**< Counter for TIM1 update events. */
-uart_driver_ctx_t *uart_driver = NULL; /**< Reference to uart driver to be used by interrupt handlers. */
+volatile uint32_t systick_1ms_cnt     = 0;    /**< Counter for SysTick events. */
+volatile uint32_t pwm_timer_tick_cnt  = 0;    /**< Counter for TIM1 update events. */
+volatile uint32_t sens_timer_tick_cnt = 0;    /**< Counter for TIM3 update events. */
+uart_driver_ctx_t *uart_driver        = NULL; /**< Reference to uart driver to be used by interrupt handlers. */
 
 /* ADC Input Capture DMA Buffer */
 volatile uint32_t adc_dma_buf[ENCODER_CHANNEL_COUNT] = {0};
@@ -49,11 +50,12 @@ volatile uint8_t uart_tx_dma_buf[UART_DMA_BUF_LEN] = {0}; /**< UART TX DMA buffe
 //                                                  FUNCTION PROTOTYPES
 //======================================================================================================================
 
-static void of_hal_gpio_init(void);  /**< GPIO initialization. */
-static void of_hal_tim1_init(void);  /**< TIM1 initialization. (IR LED / Master) */
-static void of_hal_tim3_init(void);  /**< TIM3 initialization. (Motor PWM / Slave) */
-static void of_hal_adc1_init(void);  /**< ADC1 initialization. (IR sensors) */
-static void of_hal_uart1_init(void); /**< UART1 initialization. (Madelink) */
+static void of_hal_gpio_init(void);     /**< GPIO initialization. */
+static void of_hal_tim1_init(void);     /**< TIM1 initialization. (IR LED / Master) */
+static void of_hal_tim3_init(void);     /**< TIM3 initialization. (Motor PWM / Slave) */
+static void of_hal_adc1_init(void);     /**< ADC1 initialization. (IR sensors) */
+static void of_hal_uart1_init(void);    /**< UART1 initialization. (Madelink) */
+static void of_hal_watchdog_init(void); /**< Watchdog initialization. */
 
 static void *of_hal_uart_dma_w_ptr_get(void);        /**< Get the write pointer for UART DMA buffer. */
 static void of_hal_uart_tx_dma_start(size_t length); /**< Start a DMA transfer for UART TX. */
@@ -69,6 +71,8 @@ void of_hal_init(of_hal_ctx_t *of_hal_ctx)
     LL_APB1_GRP2_EnableClock(LL_APB1_GRP2_PERIPH_SYSCFG);
 
     LL_SYSTICK_EnableIT(); /* Enable SysTick interrupt. */
+
+    of_hal_watchdog_init();
 
     uart_driver_init(&of_hal_ctx->uart_driver, uart_rx_dma_buf, UART_DMA_BUF_LEN, uart_tx_buffer, UART_DMA_BUF_LEN,
                      uart_tx_dma_buf, UART_DMA_BUF_LEN, of_hal_uart_dma_w_ptr_get, of_hal_uart_tx_dma_start);
@@ -260,6 +264,23 @@ void of_hal_ir_timer_idle_set(bool idle)
         LL_TIM_SetPrescaler(TIM3, 24 - 1);
         LL_TIM_OC_SetCompareCH3(TIM3, 1000 - 220); /* IR LED */
         LL_TIM_OC_SetCompareCH4(TIM3, 1000 - 20);  /* ADC trigger */
+    }
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+void of_hal_watchdog_feed(void)
+{
+    LL_IWDG_ReloadCounter(IWDG);
+}
+
+//----------------------------------------------------------------------------------------------------------------------
+
+void of_hal_fault_stop(void)
+{
+    of_hal_motor_control(0, 0);
+    while (1) {
+        /* Leave the motor inputs low until the independent watchdog resets the MCU. */
     }
 }
 
@@ -605,6 +626,20 @@ static void of_hal_uart1_init(void)
     // LL_DMA_EnableIT_TC(DMA1, LL_DMA_CHANNEL_3);
     // NVIC_SetPriority(DMA1_Channel3_IRQn, 2);
     // NVIC_EnableIRQ(DMA1_Channel3_IRQn);
+}
+
+//-----------------------------------------------------------------------------------------------------------------------
+
+void of_hal_watchdog_init(void)
+{
+    LL_IWDG_Enable(IWDG);
+    LL_IWDG_EnableWriteAccess(IWDG);
+    LL_IWDG_SetPrescaler(IWDG, LL_IWDG_PRESCALER_64);
+    LL_IWDG_SetReloadCounter(IWDG, 256); /* Approximately 0.5 seconds at 32.768 kHz. */
+    while (!LL_IWDG_IsReady(IWDG)) {
+        /* A watchdog reset recovers if the registers never synchronize. */
+    }
+    LL_IWDG_ReloadCounter(IWDG);
 }
 
 //-----------------------------------------------------------------------------------------------------------------------

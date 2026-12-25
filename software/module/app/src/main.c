@@ -170,11 +170,12 @@ int main(void)
                 NVIC_SystemReset();
             }
         }
+
+        of_hal_watchdog_feed();
     }
 }
 
 void APP_ErrorHandler(void)
 {
-    while (1)
-        ;
+    of_hal_fault_stop();
 }

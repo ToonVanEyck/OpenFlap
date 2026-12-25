@@ -32,9 +32,9 @@
 /* Private function prototypes -----------------------------------------------*/
 /* Private user code ---------------------------------------------------------*/
 /* External variables --------------------------------------------------------*/
-extern uint32_t systick_1ms_cnt;
-extern uint32_t pwm_timer_tick_cnt;
-extern uint32_t sens_timer_tick_cnt;
+extern volatile uint32_t systick_1ms_cnt;
+extern volatile uint32_t pwm_timer_tick_cnt;
+extern volatile uint32_t sens_timer_tick_cnt;
 extern uart_driver_ctx_t *uart_driver;
 
 /******************************************************************************/
@@ -52,8 +52,7 @@ void NMI_Handler(void)
  */
 void HardFault_Handler(void)
 {
-    while (1) {
-    }
+    of_hal_fault_stop();
 }
 
 /**

@@ -632,6 +632,11 @@ static void of_hal_uart1_init(void)
 
 void of_hal_watchdog_init(void)
 {
+    /* The IWDG has no bus clock gate; it is clocked by LSI, which must be running for the registers to synchronize. */
+    LL_RCC_LSI_Enable();
+    while (!LL_RCC_LSI_IsReady()) {
+    }
+
     LL_IWDG_Enable(IWDG);
     LL_IWDG_EnableWriteAccess(IWDG);
     LL_IWDG_SetPrescaler(IWDG, LL_IWDG_PRESCALER_64);

@@ -16,6 +16,7 @@
     "settings": {
         "files.associations": {
             "*.h": "c"
-        }
+        },
+        "cortex-debug.variableUseNaturalFormat": false
     }
 }
